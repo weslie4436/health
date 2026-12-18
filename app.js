@@ -6,8 +6,9 @@
   const view = $("#view");
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-  const db = Object.assign({ days: {}, body: [], lifts: {} }, load());
+  const db = Object.assign({ days: {}, body: [], lifts: {}, custom: {} }, load());
   const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  Object.assign(byId, db.custom); // 之前從資料庫加過的食物，營養值留一份，不受資料庫更新影響
 
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const todayIso = () => iso(new Date());
@@ -40,12 +41,13 @@
   function row(f) {
     const q = dayData().items[f.id] || 0;
     const tag = f.src === "est" ? `<span class="est">估</span>` : "";
-    const sub = f.caf ? `${f.unit}・咖啡因 ${f.caf} mg` : `${f.unit}・${r0(f.kcal)} 大卡`;
+    const sub = f.caf ? `${f.unit}・咖啡因 ${f.caf} mg` : `${f.per100 ? "每 100 g" : f.unit}・${r0(f.kcal)} 大卡`;
+    const qty = f.per100 ? `${r0(q * 100)} g` : q;
     const gain = f.caf && !f.p ? `${r0(f.caf * (q || 1))} mg` : `${r0(f.p * (q || f.def || 1))} g`;
     return `<li class="${q ? "done" : ""}" data-id="${f.id}">
       <button class="tick" data-act="toggle" aria-label="${esc(f.name)}"></button>
       <div class="what"><b>${esc(f.name)}</b>${tag}<small>${esc(sub)}</small></div>
-      ${q ? `<div class="step"><button data-act="dec" aria-label="減少">−</button><span class="num">${q}</span><button data-act="inc" aria-label="增加">＋</button></div>` : ""}
+      ${q ? `<div class="step"><button data-act="dec" aria-label="減少">−</button><span class="num">${qty}</span><button data-act="inc" aria-label="增加">＋</button></div>` : ""}
       <div class="gain num">${gain}</div></li>`;
   }
   function renderToday() {
@@ -129,8 +131,9 @@
     if (act === "search") return openSheet();
     if (act === "scan" || act === "photo") return toast("這個功能還沒接上");
     if (act === "toggle") items[id] ? delete items[id] : (items[id] = byId[id].def || 1);
-    if (act === "inc") items[id] = (items[id] || 0) + 1;
-    if (act === "dec") (items[id] || 0) > 1 ? items[id]-- : delete items[id];
+    const step = byId[id] && byId[id].per100 ? 0.5 : 1;
+    if (act === "inc") items[id] = +((items[id] || 0) + step).toFixed(2);
+    if (act === "dec") (items[id] || 0) - step > 0.001 ? items[id] = +(items[id] - step).toFixed(2) : delete items[id];
     save(); render();
   });
   view.addEventListener("submit", e => {
@@ -156,21 +159,59 @@
 
   // ---------- 搜尋抽屜 ----------
   const sheet = $("#sheet"), q = $("#q"), results = $("#results");
+  // 衛福部食品營養成分資料庫：第一次開搜尋才載入（約 500 KB）
+  let gov = null, govLoading = false;
+  function loadGov() {
+    if (gov || govLoading) return;
+    govLoading = true;
+    const sc = document.createElement("script");
+    sc.src = "tfnd.js?v=1";
+    sc.onload = () => {
+      gov = window.TFND.foods.map(g => ({
+        id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
+        name: g.n + (g.st && g.st.split(",")[0].length <= 6 ? `（${g.st.split(",")[0]}）` : ""), key: (g.n + " " + g.al).toLowerCase(),
+        kcal: g.kcal, p: g.p, f: g.f || 0, c: g.c || 0, na: g.na || 0, fe: g.fe || 0, note: g.cat
+      }));
+      if (!sheet.hidden) fill();
+    };
+    sc.onerror = () => { govLoading = false; toast("食品資料庫載入失敗"); };
+    document.head.appendChild(sc);
+  }
+  function rank(g, k) {
+    const n = g.name.toLowerCase();
+    return n === k ? 0 : n.startsWith(k) ? 1 : n.includes(k) ? 2 : 3;
+  }
+  function li(f) {
+    const tag = f.src === "est" ? `<span class="est">估</span>` : "";
+    const sub = f.per100 ? `衛福部・${esc(f.note)}・每 100 g・${r0(f.kcal)} 大卡・鈉 ${r0(f.na)} mg`
+      : `${esc(f.unit)}・${r0(f.kcal)} 大卡・鈉 ${r0(f.na)} mg`;
+    return `<li data-id="${f.id}"><div class="what"><b>${esc(f.name)}</b>${tag}<small>${sub}</small></div><div class="gain num">${r0(f.p)} g</div></li>`;
+  }
   function fill() {
     const k = q.value.trim().toLowerCase();
-    const hit = FOODS.filter(f => !k || f.name.toLowerCase().includes(k));
-    results.innerHTML = hit.length ? hit.map(f => `<li data-id="${f.id}"><div class="what"><b>${esc(f.name)}</b>${f.src === "est" ? `<span class="est">估</span>` : ""}<small>${esc(f.unit)}・${r0(f.kcal)} 大卡・鈉 ${r0(f.na)} mg</small></div><div class="gain num">${r0(f.p)} g</div></li>`).join("")
-      : `<li><div class="what"><small>資料庫裡沒有，之後可用拍照或條碼新增</small></div></li>`;
+    const mine = FOODS.filter(f => !k || f.name.toLowerCase().includes(k));
+    let more = [];
+    if (k && gov) more = gov.filter(g => g.key.includes(k)).sort((a, b) => rank(a, k) - rank(b, k)).slice(0, 40);
+    const note = k && !gov ? `<li><div class="what"><small>正在載入食品資料庫…</small></div></li>` : "";
+    results.innerHTML = (mine.length + more.length)
+      ? mine.map(li).join("") + more.map(li).join("") + note
+      : `<li><div class="what"><small>${k ? "找不到，可換個說法或之後用拍照、條碼新增" : ""}</small></div></li>${note}`;
   }
-  function openSheet() { sheet.hidden = false; q.value = ""; fill(); }
+  function openSheet() { sheet.hidden = false; q.value = ""; loadGov(); fill(); q.focus(); }
   const closeSheet = () => (sheet.hidden = true);
   q.addEventListener("input", fill);
   $("#sheet-close").addEventListener("click", closeSheet);
   sheet.addEventListener("click", e => { if (e.target === sheet) closeSheet(); });
   results.addEventListener("click", e => {
     const li = e.target.closest("li[data-id]"); if (!li) return;
-    const items = dayData().items; items[li.dataset.id] = (items[li.dataset.id] || 0) + 1;
-    save(); closeSheet(); render(); toast(`已加入 ${byId[li.dataset.id].name}`);
+    const id = li.dataset.id;
+    if (!byId[id]) { // 資料庫食物：存一份快照，之後不依賴資料庫
+      const g = gov.find(x => x.id === id);
+      db.custom[id] = byId[id] = { id, cat: "db", per100: true, src: "gov", unit: "100 g", name: g.name, kcal: g.kcal, p: g.p, f: g.f, c: g.c, na: g.na, note: g.note };
+    }
+    const items = dayData().items, step = byId[id].per100 ? 0.5 : 1;
+    items[id] = +((items[id] || 0) + (byId[id].per100 && !items[id] ? 1 : step)).toFixed(2);
+    save(); closeSheet(); render(); toast(`已加入 ${byId[id].name}`);
   });
 
   render();
