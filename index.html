@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#f4f2ec">
+<title>Health</title>
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body>
+<main id="view"></main>
+
+<nav class="tabs" aria-label="主選單">
+  <button data-tab="today" class="on">今日</button>
+  <button data-tab="body">身體</button>
+  <button data-tab="lift">訓練</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-label="搜尋食物">
+    <div class="sheet-head">
+      <input id="q" type="search" placeholder="搜尋食物" autocomplete="off">
+      <button id="sheet-close" class="ghost">關閉</button>
+    </div>
+    <ul id="results" class="rows"></ul>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="foods.js?v=1"></script>
+<script src="app.js?v=1"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+// 食物資料庫（種子版）。每筆是「一個單位」的營養。
+// src: "label" = 抄自包裝營養標示；"est" = 估計值，等拍到標示再換。
+// cat: "menu" = 每日固定菜單；"drink" = 飲料；"db" = 其他可搜尋的食物。
+// def: 固定菜單的預設份數（點一下就記這麼多）。
+window.TARGETS = { p: 145, kcal: 2500, na: 2000, caf: 300 };
+
+window.FOODS = [
+  { id: "chicken-can", cat: "menu", name: "雞肉罐頭", unit: "罐", def: 1, kcal: 214, p: 45.5, f: 3.5, c: 0, na: 735, src: "label", note: "科克蘭 354 g，固形量 3.5 份" },
+  { id: "egg", cat: "menu", name: "水煮全蛋", unit: "顆", def: 6, kcal: 72, p: 6.3, f: 4.8, c: 0.4, na: 70, src: "est" },
+  { id: "tofu", cat: "menu", name: "豆腐", unit: "盒", def: 1, kcal: 190, p: 20, f: 10, c: 6, na: 10, src: "est", note: "約 300 g，待拍標示" },
+  { id: "soymilk", cat: "menu", name: "無糖豆漿", unit: "500 mL", def: 1, kcal: 165, p: 17, f: 9, c: 5, na: 100, src: "est" },
+  { id: "rice", cat: "menu", name: "白飯＋紫米", unit: "碗", def: 3, kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est", note: "一碗約 200 g" },
+  { id: "sweet-potato", cat: "menu", name: "夯地瓜", unit: "條", def: 1, kcal: 240, p: 2.5, f: 0.4, c: 56, na: 60, src: "est", note: "7-11，待拍標示" },
+  { id: "veg-mix", cat: "menu", name: "冷凍綜合蔬菜", unit: "250 g", def: 1, kcal: 80, p: 5.4, f: 0.6, c: 13.4, na: 73, src: "label", note: "科克蘭 2.49 kg" },
+  { id: "walnut", cat: "menu", name: "原味核桃", unit: "30 g", def: 1, kcal: 196, p: 4.6, f: 19.6, c: 4.1, na: 1, src: "est" },
+  { id: "olive-oil", cat: "menu", name: "橄欖油", unit: "湯匙", def: 1, kcal: 124, p: 0, f: 14, c: 0, na: 0, src: "est" },
+  { id: "tomato", cat: "menu", name: "小番茄", unit: "150 g", def: 1, kcal: 50, p: 1.4, f: 0.3, c: 10, na: 10, src: "est" },
+  { id: "fruit", cat: "menu", name: "水果", unit: "份", def: 1, kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est", note: "以一根香蕉計" },
+
+  { id: "monster-lc", cat: "drink", name: "低卡魔爪", unit: "罐", def: 1, kcal: 10, p: 0, f: 0, c: 2, na: 180, caf: 114, src: "est", note: "待拍標示" },
+  { id: "coke-zero", cat: "drink", name: "零卡可樂", unit: "罐", def: 1, kcal: 0, p: 0, f: 0, c: 0, na: 40, caf: 33, src: "est", note: "待拍標示" },
+
+  { id: "salmon-box", cat: "db", name: "viebox 雙鮭魚餐盒", unit: "盒", kcal: 620, p: 46, f: 32, c: 30, na: 900, src: "est", note: "只知鮭魚 200 g，其餘待補" },
+  { id: "cucumber", cat: "db", name: "小黃瓜", unit: "條", kcal: 15, p: 0.9, f: 0.2, c: 2.6, na: 5, src: "est" },
+  { id: "tea-egg", cat: "db", name: "茶葉蛋", unit: "顆", kcal: 75, p: 6.5, f: 5, c: 1, na: 190, src: "est", note: "7-11，待拍標示" },
+  { id: "egg-white", cat: "db", name: "蛋白", unit: "顆", kcal: 17, p: 3.6, f: 0, c: 0.2, na: 55, src: "est" },
+  { id: "chicken-breast", cat: "db", name: "雞胸肉", unit: "100 g", kcal: 117, p: 23, f: 2, c: 0, na: 60, src: "est" },
+  { id: "salmon", cat: "db", name: "鮭魚", unit: "100 g", kcal: 208, p: 20, f: 13.5, c: 0, na: 60, src: "est" },
+  { id: "white-rice", cat: "db", name: "白飯", unit: "碗", kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est" },
+  { id: "banana", cat: "db", name: "香蕉", unit: "根", kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est" },
+  { id: "apple", cat: "db", name: "蘋果", unit: "顆", kcal: 95, p: 0.5, f: 0.3, c: 25, na: 2, src: "est" },
+  { id: "guava", cat: "db", name: "芭樂", unit: "半顆", kcal: 60, p: 1.2, f: 0.2, c: 15, na: 5, src: "est" }
+];
+
+window.LIFTS = ["槓鈴臥推", "啞鈴肩推", "背部器械", "腿推機", "器械捲腹"];
