@@ -38,6 +38,96 @@
     return t;
   }
 
+  // ---------- 點陣字（5×7）與方塊條 ----------
+  const G = {
+    0: "01110100011001110101110011000101110", 1: "00100011000010000100001000010001110", 2: "01110100010000100010001000100011111",
+    3: "11110000010000101110000010000111110", 4: "00010001100101010010111110001000010", 5: "11111100001111000001000011000101110",
+    6: "00110010001000011110100011000101110", 7: "11111000010001000100010000100001000", 8: "01110100011000101110100011000101110",
+    9: "01110100011000101111000010001001100", "-": "00000000000000011111000000000000000",
+    P: "11110100011000111110100001000010000", R: "11110100011000111110101001001010001", K: "10001100101010011000101001001010001",
+    C: "01110100011000010000100001000101110", N: "10001110011010110011100011000110001", A: "01110100011000111111100011000110001",
+    F: "11111100001000011110100001000010000", W: "10001100011000110101101011101110001", T: "11111001000010000100001000010000100",
+    S: "01111100001000001110000010000111110", L: "10000100001000010000100001000011111", D: "11110100011000110001100011000111110"
+  };
+  function px(str, cell, cls = "") {
+    return `<span class="px ${cls}" style="--c:${cell}px" aria-hidden="true">` + [...String(str)].map(ch =>
+      ch === "." ? `<span class="g dot"><i class="on"></i></span>`
+        : `<span class="g">${[...(G[ch] || G["-"])].map(b => (b === "1" ? `<i class="on"></i>` : "<i></i>")).join("")}</span>`).join("") + `</span>`;
+  }
+  const code = c => px(c, 2, "bare code");
+  // 會跑數字的點陣數字：畫面上先放終值，render 之後由 animate() 從上次的值跑到新值
+  const count = (key, val, cell, cls = "") => `<span data-count="${key}" data-to="${val}" data-cell="${cell}" data-cls="${cls}">${px(val, cell, cls)}</span><span class="sr">${val}</span>`;
+  const seen = {}; // 上次畫面的數值與亮格數，用來決定哪些格子是「新亮的」
+  function bar(c, val, max, unit, rows, limit) {
+    const n = Math.ceil(max / unit), full = Math.floor(val / unit), part = val % unit > 0;
+    const cols = Math.min(Math.max(n, full + (part ? 1 : 0)), n + 6), was = seen["bar" + c] ?? 0;
+    let h = "";
+    for (let i = 0; i < cols; i++) {
+      const lit = i < full, cls = lit || (i === full && part)
+        ? `on${i >= was ? " new" : ""}${i >= n && limit ? " over" : ""}${lit ? "" : " part"}` : "";
+      h += `<i class="${cls}" style="--i:${i};--d:${Math.max(0, i - was)}"></i>`.repeat(rows);
+    }
+    seen["bar" + c + ":next"] = full + (part ? 1 : 0);
+    return `<div class="bar"><span class="lab">${code(c)}</span><div class="cells" style="grid-template-rows:repeat(${rows},7px)">${h}</div>
+      ${rows > 1 ? "" : `<span class="val num ${val > max ? "over-text" : ""}">${r0(val)}/${max}</span>`}</div>`;
+  }
+  const pips = (on, total) => `<span class="pips" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<i class="${i < on ? "on" : ""}"></i>`).join("")}</span><span class="sr">${on}</span>`;
+
+  // ---------- 介面音效：即時合成，沒有音檔（寫法承 MyPocket） ----------
+  const SND = "health.sound";
+  let actx = null, idle = null, sound = localStorage.getItem(SND) !== "off", touched = false;
+  function ac() {
+    if (!sound || !touched) return null;
+    if (!actx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return null; actx = new C(); }
+    if (actx.state === "suspended") actx.resume();
+    clearTimeout(idle); idle = setTimeout(() => actx.state === "running" && actx.suspend(), 2000);
+    return actx;
+  }
+  function tone(freq, start, dur, { type = "square", gain = 0.03, to = null } = {}) {
+    const a = ac(); if (!a) return;
+    const t0 = a.currentTime + start, osc = a.createOscillator(), g = a.createGain(), lp = a.createBiquadFilter();
+    lp.type = "lowpass"; lp.frequency.value = 3200; osc.type = type;
+    osc.frequency.setValueAtTime(freq, t0);
+    if (to) osc.frequency.exponentialRampToValueAtTime(to, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(gain, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    osc.connect(lp).connect(g).connect(a.destination); osc.start(t0); osc.stop(t0 + dur + 0.02);
+  }
+  const sfx = {
+    fill: n => { for (let i = 0; i < Math.min(n, 9); i++) tone(700 + i * 70, i * 0.03, 0.035); }, // 方塊一格一格亮
+    drain: () => tone(520, 0, 0.09, { to: 260 }),
+    full: () => [660, 880, 1320].forEach((f, i) => tone(f, 0.12 + i * 0.07, 0.12, { type: "triangle", gain: 0.05 })),
+    tab: () => tone(480, 0, 0.04, { type: "triangle", gain: 0.04 }),
+    ok: () => { tone(660, 0, 0.06); tone(990, 0.06, 0.1); },
+    no: () => tone(200, 0, 0.12, { type: "sawtooth", gain: 0.02 })
+  };
+  const sndBtn = $("#snd"), sndLabel = () => (sndBtn.textContent = sound ? "音效 開" : "音效 關");
+  sndBtn.addEventListener("click", () => { sound = !sound; localStorage.setItem(SND, sound ? "on" : "off"); sndLabel(); touched = true; sfx.ok(); });
+  sndLabel();
+  addEventListener("pointerdown", () => (touched = true), { capture: true });
+
+  // render 之後：數字從舊值跑到新值、記下這次的亮格數、配音
+  function animate() {
+    const still = matchMedia("(prefers-reduced-motion: reduce)").matches || document.hidden;
+    view.querySelectorAll("[data-count]").forEach(el => {
+      const key = el.dataset.count, to = +el.dataset.to, from = seen[key] ?? 0, cell = +el.dataset.cell, cls = el.dataset.cls;
+      const dp = (el.dataset.to.split(".")[1] || "").length;
+      seen[key] = to;
+      if (still || from === to) return;
+      const t0 = performance.now(), dur = 450;
+      (function step(now) {
+        const k = Math.min(1, (now - t0) / dur), v = from + (to - from) * (1 - (1 - k) ** 3);
+        if (!el.isConnected) return;
+        el.innerHTML = px(k === 1 ? el.dataset.to : v.toFixed(dp), cell, cls);
+        if (k < 1) requestAnimationFrame(step);
+      })(t0);
+    });
+    for (const k of Object.keys(seen)) if (k.endsWith(":next")) {
+      const base = k.slice(0, -5), d = seen[k] - (seen[base] ?? 0);
+      if (base === "barPR" && seen[base] != null) d > 0 ? sfx.fill(d) : d < 0 && sfx.drain();
+      seen[base] = seen[k]; delete seen[k];
+    }
+  }
+
   function toast(msg) {
     const el = $("#toast"); el.textContent = msg; el.hidden = false;
     clearTimeout(toast.t); toast.t = setTimeout(() => (el.hidden = true), 1800);
@@ -54,7 +144,7 @@
     return `<li class="${q ? "done" : ""}" data-id="${f.id}">
       <button class="tick" data-act="toggle" aria-label="${esc(f.name)}"></button>
       <div class="what"><b>${esc(f.name)}</b>${tag}<small>${esc(sub)}</small></div>
-      ${q ? `<div class="step"><button data-act="dec" aria-label="減少">−</button><span class="num">${qty}</span><button data-act="inc" aria-label="增加">＋</button></div>` : ""}
+      ${q ? `<div class="step"><button data-act="dec" aria-label="減少">−</button><span class="num">${!f.per100 && Number.isInteger(q) && q <= 8 ? pips(q, Math.max(q, defOf(f))) : qty}</span><button data-act="inc" aria-label="增加">＋</button></div>` : ""}
       <div class="gain num">${gain}</div></li>`;
   }
   function renderToday() {
@@ -68,17 +158,19 @@
     view.innerHTML = `
       <div class="datebar">
         <button data-act="prev" aria-label="前一天">‹</button>
-        <h1>${d.getMonth() + 1} 月 ${d.getDate()} 日<small>週${wk}${day === todayIso() ? "・今天" : ""}</small></h1>
+        <h1>${px(String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0"), 3, "bare")}<span class="sr">${d.getMonth() + 1} 月 ${d.getDate()} 日</span><small>週${wk}${day === todayIso() ? "・今天" : ""}</small></h1>
         <button data-act="next" aria-label="後一天">›</button>
       </div>
       <section class="sum">
-        <div class="sum-two">
-          <div><b class="num">${r0(t.p)}</b><span>/ ${T.p} g 蛋白質</span><div class="bar"><i style="width:${pct(t.p, T.p)}%"></i></div></div>
-          <div><b class="num ${warn(t.kcal, kmax)}">${r0(t.kcal)}</b><span>/ ${kmax} 大卡</span><div class="bar ${t.kcal > kmax ? "over" : ""}"><i style="width:${pct(t.kcal, kmax)}%"></i></div></div>
+        <div class="big">
+          <div>${count("p", r0(t.p), 6)}<small>/ ${T.p} g 蛋白質</small></div>
+          <div>${count("kcal", r0(t.kcal), 4, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡</small></div>
         </div>
-        <div class="sum-foot">
-          <span class="num ${warn(t.na, T.na)}">鈉 ${r0(t.na)} / ${T.na} mg</span>
-          <span class="num ${warn(t.caf, T.caf)}">咖啡因 ${r0(t.caf)} / ${T.caf} mg</span>
+        <div class="bars">
+          ${bar("PR", t.p, T.p, 5, 3)}
+          ${bar("KC", t.kcal, kmax, 100, 2, true)}
+          ${bar("NA", t.na, T.na, 125, 1, true)}
+          ${bar("CF", t.caf, T.caf, 25, 1, true)}
         </div>
       </section>
       <div class="chips">
@@ -89,12 +181,12 @@
         <button class="chip ${act.cardio ? "on" : ""}" data-act="cardio">有氧</button>
         <label class="chip ${bed ? "on" : ""}">前一晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>
       </div>
-      <h2>固定菜單</h2>
+      <h2>01 固定菜單</h2>
       <ul class="rows">${FOODS.filter(f => f.cat === "menu").map(row).join("")}</ul>
-      <h2>飲料</h2>
+      <h2>02 飲料</h2>
       <ul class="rows">${FOODS.filter(f => f.cat === "drink").map(row).join("")}</ul>
-      ${extra.length ? `<h2>其他</h2><ul class="rows">${extra.map(id => row(byId[id])).join("")}</ul>` : ""}
-      <h2>外食與其他</h2>
+      ${extra.length ? `<h2>03 其他</h2><ul class="rows">${extra.map(id => row(byId[id])).join("")}</ul>` : ""}
+      <h2>04 外食與其他</h2>
       <div class="adds">
         <button data-act="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>搜尋<small>外食與資料庫</small></button>
         <button data-act="scan"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>掃條碼<small>尚未接上</small></button>
@@ -111,9 +203,9 @@
     const y = v => 85 - ((v - min) / (max - min)) * 80, span = gap(pts[0].d, pts[pts.length - 1].d) || 1;
     const line = pts.map(p => `${(gap(pts[0].d, p.d) / span) * 300},${y(p.v)}`).join(" ");
     return `<div class="spark"><svg viewBox="0 0 300 90" preserveAspectRatio="none">
-      ${goal != null ? `<line x1="0" x2="300" y1="${y(goal)}" y2="${y(goal)}" stroke="#2c7a4b" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : ""}
-      <polyline points="${line}" fill="none" stroke="#1b1c19" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-      <small style="color:var(--mute);font-size:12px">${goal != null ? `腰圍・虛線是目標 ${goal} cm` : "體重"}</small></div>`;
+      ${goal != null ? `<line x1="0" x2="300" y1="${y(goal)}" y2="${y(goal)}" stroke="#8ff0b4" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/>` : ""}
+      <polyline points="${line}" fill="none" stroke="#e4fbe9" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+      <small style="color:var(--holo-2);font-size:12px">${goal != null ? `腰圍・虛線是目標 ${goal} cm` : "體重"}</small></div>`;
   }
   const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
   function bodyStats() {
@@ -137,9 +229,9 @@
     view.innerHTML = `
       <div class="datebar"><h1>身體紀錄</h1></div>
       <div class="tiles">
-        <div class="tile"><b class="num">${s.last ? s.last.waist + " cm" : "—"}</b><small>腰圍・目標 ${T.waist}</small></div>
-        <div class="tile"><b class="num">${s.wk.length ? r1(avg(s.wk)) + " kg" : "—"}</b><small>近 7 天平均（${s.wk.length} 天）</small></div>
-        <div class="tile"><b class="num">${s.beds.length ? r1(avg(s.beds)) + " 小時" : "—"}</b><small>近 7 天睡眠（${s.beds.length} 晚）</small></div>
+        <div class="tile"><div class="code">${code("WS")}</div>${s.last ? count("ws", s.last.waist, 4) : px("--", 4)}<small>腰圍 cm・目標 ${T.waist}</small></div>
+        <div class="tile"><div class="code">${code("WT")}</div>${s.wk.length ? count("wt", r1(avg(s.wk)).toFixed(1), 4) : px("--", 4)}<small>體重 kg・近 7 天平均（${s.wk.length} 天）</small></div>
+        <div class="tile"><div class="code">${code("SL")}</div>${s.beds.length ? count("sl", r1(avg(s.beds)).toFixed(1), 4) : px("--", 4)}<small>睡眠小時・近 7 天（${s.beds.length} 晚）</small></div>
       </div>
       <form class="form" data-form="body">
         <label>體重 kg<input name="w" inputmode="decimal"></label>
@@ -172,8 +264,8 @@
     const names = window.LIFTS.concat(db.liftNames);
     view.innerHTML = `<div class="datebar"><h1>訓練紀錄</h1></div>
       <div class="tiles">
-        <div class="tile"><b class="num">${week.filter(a => a.lift).length} / ${T.liftDays}</b><small>本週重訓</small></div>
-        <div class="tile"><b class="num">${week.filter(a => a.cardio).length} 次</b><small>本週有氧</small></div>
+        <div class="tile"><div class="code">${code("LF")}</div>${pips(week.filter(a => a.lift).length, T.liftDays)}<small>本週重訓 ${week.filter(a => a.lift).length} / ${T.liftDays}</small></div>
+        <div class="tile"><div class="code">${code("CD")}</div>${count("cd", week.filter(a => a.cardio).length, 4)}<small>本週有氧次數</small></div>
       </div>` + names.map(name => {
       const sets = db.lifts[name] || [], last = sets[sets.length - 1], tr = trend(sets);
       const today = sets.filter(s => s.d === t).length;
@@ -188,7 +280,7 @@
       <p class="src">箭頭是最近一次和 2–4 週前相比（以重量和次數換算）</p>`;
   }
 
-  const render = () => ({ today: renderToday, body: renderBody, lift: renderLift })[tab]();
+  const render = () => { ({ today: renderToday, body: renderBody, lift: renderLift })[tab](); animate(); };
 
   // ---------- 事件 ----------
   function shiftDay(n) { day = addDays(day, n); render(); }
@@ -209,6 +301,9 @@
     const step = byId[id] && byId[id].per100 ? 0.5 : 1;
     if (act === "inc") items[id] = +((items[id] || 0) + step).toFixed(2);
     if (act === "dec") (items[id] || 0) - step > 0.001 ? items[id] = +(items[id] - step).toFixed(2) : delete items[id];
+    const reached = totals().p >= T.p; // 蛋白質第一次達標時響一次
+    if (reached && !dd.hit) sfx.full();
+    reached ? (dd.hit = true) : delete dd.hit;
     save(); render();
   });
   view.addEventListener("change", e => {
@@ -222,7 +317,7 @@
     const f = e.target, num = n => parseFloat(f.elements[n].value) || null;
     if (f.dataset.form === "body") {
       const w = num("w"), waist = num("waist");
-      if (!w && !waist) return toast("請輸入體重或腰圍");
+      if (!w && !waist) return sfx.no(), toast("請輸入體重或腰圍");
       db.body = db.body.filter(x => x.d !== todayIso()).concat({ d: todayIso(), w, waist });
     } else if (f.dataset.form === "newlift") {
       const name = f.elements.name.value.trim();
@@ -236,11 +331,11 @@
       const td = (db.days[todayIso()] ||= { items: {} }); // 記了重量就算今天有重訓
       (td.act ||= {}).lift = true; td.mode = "train";
     }
-    save(); render(); toast("已記錄");
+    save(); render(); sfx.ok(); toast("已記錄");
   });
   document.querySelector(".tabs").addEventListener("click", e => {
     const b = e.target.closest("[data-tab]"); if (!b) return;
-    tab = b.dataset.tab;
+    tab = b.dataset.tab; sfx.tab();
     document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
     render(); scrollTo(0, 0);
   });
@@ -311,7 +406,7 @@
     const id = "own:" + Date.now();
     db.custom[id] = byId[id] = { id, cat: "out", own: true, src: "est", unit: "份", name, kcal, p, f: 0, c: 0, na: 0 };
     dayData().items[id] = 1;
-    f.reset(); save(); closeSheet(); render(); toast(`已加入 ${name}`);
+    f.reset(); save(); closeSheet(); render(); sfx.ok(); toast(`已加入 ${name}`);
   });
 
   render();
