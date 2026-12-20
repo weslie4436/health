@@ -45,14 +45,13 @@ button { border: 0; background: none; cursor: pointer; touch-action: manipulatio
 main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 
 /* ---- 點陣字（數字與代號） ---- */
-.px { display: inline-flex; align-items: flex-end; gap: calc(var(--c) * 1.17); vertical-align: middle; }
-.px .g { display: grid; grid-template-columns: repeat(5, var(--c)); gap: calc(var(--c) / 3); }
-.px .g.dot { grid-template-columns: var(--c); }
-.px i { width: var(--c); height: var(--c); background: var(--off); }
-.px i.on { background: var(--block); box-shadow: 0 0 calc(var(--c) * .8) rgba(143,240,180,.35); }
-.px.bare i:not(.on) { background: none; }
-.px.code i.on { background: var(--holo); box-shadow: none; }
-.px.warn i.on { background: var(--amber); box-shadow: 0 0 6px rgba(232,176,64,.4); }
+.px { display: inline-flex; align-items: flex-end; vertical-align: middle; }
+.px svg { display: block; overflow: visible; }
+.px .off { fill: var(--off); }
+.px .on { fill: var(--block); filter: drop-shadow(0 0 2.5px rgba(143,240,180,.45)); }
+.px.bare .off { display: none; }
+.px.code .on { fill: var(--holo); filter: none; }
+.px.warn .on { fill: var(--amber); filter: drop-shadow(0 0 2.5px rgba(232,176,64,.45)); }
 
 /* ---- 日期列 ---- */
 .datebar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px; }
@@ -70,7 +69,7 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 .big small { display: block; color: var(--holo-2); font-size: 12px; margin-top: 8px; }
 .bars { margin-top: 14px; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
-.bar .lab { width: 26px; flex: none; }
+.bar .lab { width: 34px; flex: none; }
 .cells { display: grid; grid-auto-flow: column; gap: 2px; }
 .cells i { width: 7px; height: 7px; background: var(--off); }
 .cells i.on { background: var(--block); animation: wave 6s linear infinite; animation-delay: calc(var(--i) * 70ms); }
@@ -101,7 +100,7 @@ h2::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 .tick::before { content: ""; width: 20px; height: 20px; border: 2px solid var(--holo-3); transition: background .15s, box-shadow .15s; }
 li.done .tick::before { border-color: var(--block); background: var(--block); box-shadow: 0 0 10px rgba(143,240,180,.5); }
 .what { flex: 1; min-width: 0; }
-.what b { font-weight: 600; }
+.what b { font-weight: 600; white-space: nowrap; }
 li:not(.done) .what b { color: var(--holo-2); }
 .what small { display: block; color: var(--holo-3); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .est { font-size: 11px; color: var(--amber); border: 1px solid rgba(232,176,64,.5); padding: 0 4px; margin-left: 6px; font-weight: 500; }
@@ -109,8 +108,8 @@ li:not(.done) .what b { color: var(--holo-2); }
 .step button { width: 40px; height: 40px; font-size: 22px; color: var(--holo); }
 .step button:active { background: var(--off); }
 .step > span { min-width: 22px; text-align: center; font-weight: 700; }
-.pips { display: inline-flex; gap: 3px; flex-wrap: wrap; max-width: 96px; justify-content: center; }
-.pips i { width: 9px; height: 9px; background: var(--off); }
+.pips { display: inline-flex; gap: 2px; flex-wrap: wrap; max-width: 96px; justify-content: center; }
+.pips i { width: 7px; height: 7px; background: var(--off); }
 .pips i.on { background: var(--block); }
 .gain { width: 54px; text-align: right; color: var(--holo-3); font: 13px var(--mono); }
 li.done .gain { color: var(--text); font-weight: 600; }

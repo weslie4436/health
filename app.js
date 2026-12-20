@@ -49,12 +49,41 @@
     F: "11111100001000011110100001000010000", W: "10001100011000110101101011101110001", T: "11111001000010000100001000010000100",
     S: "01111100001000001110000010000111110", L: "10000100001000010000100001000011111", D: "11110100011000110001100011000111110"
   };
-  function px(str, cell, cls = "") {
-    return `<span class="px ${cls}" style="--c:${cell}px" aria-hidden="true">` + [...String(str)].map(ch =>
-      ch === "." ? `<span class="g dot"><i class="on"></i></span>`
-        : `<span class="g">${[...(G[ch] || G["-"])].map(b => (b === "1" ? `<i class="on"></i>` : "<i></i>")).join("")}</span>`).join("") + `</span>`;
+  // 把 5×7 字形放大成細點陣：筆畫當成連接相鄰亮點的線段，離線段夠近的小點才亮，
+  // 所以一筆有 k 顆點寬、斜線與轉角是圓順的。結果是每個字兩條 SVG 路徑（亮點、暗點），會快取。
+  const glyphCache = {};
+  function glyph(ch, k) {
+    const key = ch + k; if (glyphCache[key]) return glyphCache[key];
+    const W = ch === "." ? 1 : 5, bits = ch === "." ? "0000001" : (G[ch] || G["-"]);
+    const at = (x, y) => x >= 0 && y >= 0 && x < W && y < 7 && bits[y * W + x] === "1";
+    const segs = [];
+    for (let y = 0; y < 7; y++) for (let x = 0; x < W; x++) if (at(x, y)) {
+      segs.push([x, y, x, y]);
+      if (at(x + 1, y)) segs.push([x, y, x + 1, y]);
+      if (at(x, y + 1)) segs.push([x, y, x, y + 1]);
+      if (at(x + 1, y + 1) && !at(x + 1, y) && !at(x, y + 1)) segs.push([x, y, x + 1, y + 1]);
+      if (at(x - 1, y + 1) && !at(x - 1, y) && !at(x, y + 1)) segs.push([x, y, x - 1, y + 1]);
+    }
+    const dist = (px_, py, [x1, y1, x2, y2]) => {
+      const dx = x2 - x1, dy = y2 - y1, t = dx || dy ? Math.max(0, Math.min(1, ((px_ - x1) * dx + (py - y1) * dy) / (dx * dx + dy * dy))) : 0;
+      return Math.hypot(px_ - x1 - t * dx, py - y1 - t * dy);
+    };
+    let on = "", off = "";
+    for (let hy = 0; hy < 7 * k; hy++) for (let hx = 0; hx < W * k; hx++) {
+      const cx = (hx + 0.5) / k - 0.5, cy = (hy + 0.5) / k - 0.5, lit = segs.some(sg => dist(cx, cy, sg) <= 0.5);
+      const d = `M${hx + 0.13} ${hy + 0.13}h.74v.74h-.74z`;
+      lit ? (on += d) : (off += d);
+    }
+    return (glyphCache[key] = { w: W * k, h: 7 * k, on, off });
   }
-  const code = c => px(c, 2, "bare code");
+  function px(str, cell, cls = "") {
+    const k = cell >= 5 ? 3 : 2, pitch = (cell * 19 / 3) / (5 * k); // 字寬維持原本的 5 格＋4 縫
+    return `<span class="px ${cls}" style="gap:${(cell * 1.2).toFixed(1)}px" aria-hidden="true">` + [...String(str)].map(ch => {
+      const g = glyph(ch, k);
+      return `<svg viewBox="0 0 ${g.w} ${g.h}" width="${(g.w * pitch).toFixed(1)}" height="${(g.h * pitch).toFixed(1)}"><path class="off" d="${g.off}"/><path class="on" d="${g.on}"/></svg>`;
+    }).join("") + `</span>`;
+  }
+  const code = c => px(c, 2.6, "bare code");
   // 會跑數字的點陣數字：畫面上先放終值，render 之後由 animate() 從上次的值跑到新值
   const count = (key, val, cell, cls = "") => `<span data-count="${key}" data-to="${val}" data-cell="${cell}" data-cls="${cls}">${px(val, cell, cls)}</span><span class="sr">${val}</span>`;
   const seen = {}; // 上次畫面的數值與亮格數，用來決定哪些格子是「新亮的」
@@ -164,7 +193,7 @@
       <section class="sum">
         <div class="big">
           <div>${count("p", r0(t.p), 6)}<small>/ ${T.p} g 蛋白質</small></div>
-          <div>${count("kcal", r0(t.kcal), 4, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡</small></div>
+          <div>${count("kcal", r0(t.kcal), 5, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡</small></div>
         </div>
         <div class="bars">
           ${bar("PR", t.p, T.p, 5, 3)}
