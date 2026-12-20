@@ -206,9 +206,9 @@
         <button class="mode ${m}" data-act="mode">${m === "train" ? "重訓日" : "休息日"}・${T.kcal[m]} 大卡</button>
       </div>
       <div class="chips">
-        <button class="chip ${act.lift ? "on" : ""}" data-act="lift">重訓</button>
-        <button class="chip ${act.cardio ? "on" : ""}" data-act="cardio">有氧</button>
-        <label class="chip ${bed ? "on" : ""}">前一晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>
+        ${[["lift", "重訓"], ["cardio", "有氧"]].map(([k, n]) =>
+          `<button class="chip act ${act[k] ? "on" : ""}" data-act="${k}" aria-pressed="${!!act[k]}"><i></i>${n}<small>${act[k] ? "已做" : "未做"}</small></button>`).join("")}
+        <label class="chip ${bed ? "on" : ""}">昨晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>
       </div>
       <h2>01 固定菜單</h2>
       <ul class="rows">${FOODS.filter(f => f.cat === "menu").map(row).join("")}</ul>
@@ -287,6 +287,11 @@
     const r = best[L] / Math.max(...refs);
     return r > 1.01 ? 1 : r < 0.99 ? -1 : 0;
   }
+  // 該日期所在週（週一起算）做了幾次
+  function weekCount(k, d) {
+    const dow = (new Date(d + "T00:00").getDay() + 6) % 7;
+    return Array.from({ length: 7 }, (_, i) => db.days[addDays(d, i - dow)]).filter(x => x && x.act && x.act[k]).length;
+  }
   function renderLift() {
     const t = todayIso(), dow = (new Date(t + "T00:00").getDay() + 6) % 7;
     const week = Array.from({ length: dow + 1 }, (_, i) => (db.days[addDays(t, -i)] || {}).act || {});
@@ -324,7 +329,11 @@
     if (act === "mode") dd.mode = modeOf(day) === "train" ? "rest" : "train";
     if (act === "lift" || act === "cardio") {
       (dd.act ||= {})[act] = !dd.act[act];
-      if (act === "lift" && dd.act.lift) dd.mode = "train";
+      const on = dd.act[act], before = T.kcal[modeOf(day)];
+      if (act === "lift") on ? (dd.mode = "train") : delete dd.mode; // 取消時回到當天預設
+      const after = T.kcal[modeOf(day)], name = act === "lift" ? "重訓" : "有氧";
+      on ? sfx.ok() : sfx.drain();
+      toast(`${on ? "已記" : "已取消"}${name}・本週 ${weekCount(act, day)} 次${after !== before ? `・上限改 ${after}` : ""}`);
     }
     if (act === "toggle") items[id] ? delete items[id] : (items[id] = defOf(byId[id]));
     const step = byId[id] && byId[id].per100 ? 0.5 : 1;
@@ -377,7 +386,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=5";
+    sc.src = "tfnd.js?v=7";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",

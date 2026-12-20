@@ -70,8 +70,9 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 .bars { margin-top: 14px; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
 .bar .lab { width: 34px; flex: none; }
-.cells { display: grid; grid-auto-flow: column; gap: 2px; }
-.cells i { width: 7px; height: 7px; background: var(--off); }
+.bar .lab .px { display: flex; }
+.cells { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 7px); gap: 2px; min-width: 0; flex: 0 1 auto; }
+.cells i { height: 7px; background: var(--off); }
 .cells i.on { background: var(--block); animation: wave 6s linear infinite; animation-delay: calc(var(--i) * 70ms); }
 .cells i.new { animation: pop .32s both, wave 6s linear infinite; animation-delay: calc(var(--d) * 30ms), calc(var(--i) * 70ms + 1s); }
 .cells i.over { background: var(--amber); }
@@ -89,6 +90,15 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 .chip input { border: 0; background: none; font-weight: 600; height: 40px; color: inherit; color-scheme: dark; }
 .chip.on input { color-scheme: light; }
 .mode.rest { color: var(--holo-2); }
+.mode, .mode.train { background: var(--fill); color: var(--holo); border-style: dashed; border-color: var(--holo-3); }
+.mode::after { content: "⇄"; color: var(--holo-3); }
+.chip.act { flex: 1; justify-content: center; }
+.chip.act i { width: 12px; height: 12px; border: 2px solid currentColor; }
+.chip.act.on i { background: currentColor; }
+.chip.act small { font-weight: 400; font-size: 12px; opacity: .7; }
+.chip { white-space: nowrap; }
+label.chip { width: 100%; justify-content: space-between; font-size: 15px; gap: 6px; padding: 0 10px; }
+label.chip input { min-width: 0; }
 
 /* ---- 區塊與列 ---- */
 h2 { font: 600 12px/1 var(--mono); color: var(--holo-2); margin: 20px 2px 8px; letter-spacing: .12em; display: flex; align-items: center; gap: 8px; }
@@ -170,6 +180,16 @@ li.done .gain { color: var(--text); font-weight: 600; }
 .sheet .what b { color: var(--text) !important; }
 
 .toast { position: fixed; left: 50%; bottom: calc(84px + env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--block); color: var(--ink); padding: 10px 16px; font-size: 14px; font-weight: 600; z-index: 20; white-space: nowrap; }
+
+label.chip input { flex: 1; text-align: center; }
+/* 窄螢幕（放大顯示或小手機）：收緊食物列 */
+@media (max-width: 370px) {
+  .rows li { gap: 4px; padding-right: 8px; padding-left: 2px; }
+  .tick { width: 36px; }
+  .step { gap: 0; } .step button { width: 30px; } .step > span { min-width: 18px; }
+  .gain { width: 40px; font-size: 12px; }
+  .what b { font-size: 15px; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .backdrop, .backdrop::after, .cells i, .sheet-card { animation: none !important; }
