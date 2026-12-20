@@ -13,12 +13,13 @@ window.FOODS = [
   { id: "rice", cat: "menu", name: "白飯＋紫米", unit: "碗", def: 3, defBy: { train: 3, rest: 2 }, kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est", note: "一碗約 200 g" },
   { id: "sweet-potato", cat: "menu", name: "夯地瓜", unit: "條", def: 1, kcal: 240, p: 2.5, f: 0.4, c: 56, na: 60, src: "est", note: "7-11，待拍標示" },
   { id: "veg-mix", cat: "menu", name: "冷凍綜合蔬菜", unit: "250 g", def: 1, kcal: 80, p: 5.4, f: 0.6, c: 13.4, na: 73, src: "label", note: "科克蘭 2.49 kg" },
+  { id: "greek-yogurt", cat: "menu", name: "質立希臘優格（原味）", unit: "100 g", def: 1, kcal: 116, p: 8, f: 3.3, c: 13.5, na: 65, src: "label", note: "比菲多 800 g 一桶，整桶蛋白質 64 g" },
   { id: "walnut", cat: "menu", name: "原味核桃", unit: "30 g", def: 1, kcal: 196, p: 4.6, f: 19.6, c: 4.1, na: 1, src: "est" },
   { id: "olive-oil", cat: "menu", name: "橄欖油", unit: "湯匙", def: 1, kcal: 124, p: 0, f: 14, c: 0, na: 0, src: "est" },
   { id: "tomato", cat: "menu", name: "小番茄", unit: "150 g", def: 1, kcal: 50, p: 1.4, f: 0.3, c: 10, na: 10, src: "est" },
   { id: "fruit", cat: "menu", name: "水果", unit: "份", def: 1, kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est", note: "以一根香蕉計" },
 
-  { id: "monster-lc", cat: "drink", name: "低卡魔爪", unit: "罐", def: 1, kcal: 10, p: 0, f: 0, c: 2, na: 180, caf: 114, src: "est", note: "待拍標示" },
+  { id: "monster-lc", cat: "drink", name: "白魔爪（超越）", unit: "罐", def: 1, kcal: 11, p: 0, f: 0, c: 2.8, na: 284, caf: 114, src: "label", note: "355 mL；咖啡因量仍是估計" },
   { id: "coke-zero", cat: "drink", name: "零卡可樂", unit: "罐", def: 1, kcal: 0, p: 0, f: 0, c: 0, na: 40, caf: 33, src: "est", note: "待拍標示" },
 
   // cat "out" = 常吃外食，搜尋時排最前面。全部是估計值，店家有公布標示再換。
