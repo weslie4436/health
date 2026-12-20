@@ -2,14 +2,15 @@
 // src: "label" = 抄自包裝營養標示；"est" = 估計值，等拍到標示再換。
 // cat: "menu" = 每日固定菜單；"drink" = 飲料；"db" = 其他可搜尋的食物。
 // def: 固定菜單的預設份數（點一下就記這麼多）。
-window.TARGETS = { p: 145, kcal: 2500, na: 2000, caf: 300 };
+// kcal 依「重訓日 train／休息日 rest」切換；waist 是腰圍目標；wake 是固定起床時間（算睡眠用）。
+window.TARGETS = { p: 145, kcal: { train: 2500, rest: 2220 }, na: 2000, caf: 300, waist: 89, wake: "08:00", liftDays: 4 };
 
 window.FOODS = [
   { id: "chicken-can", cat: "menu", name: "雞肉罐頭", unit: "罐", def: 1, kcal: 214, p: 45.5, f: 3.5, c: 0, na: 735, src: "label", note: "科克蘭 354 g，固形量 3.5 份" },
   { id: "egg", cat: "menu", name: "水煮全蛋", unit: "顆", def: 6, kcal: 72, p: 6.3, f: 4.8, c: 0.4, na: 70, src: "est" },
   { id: "tofu", cat: "menu", name: "豆腐", unit: "盒", def: 1, kcal: 190, p: 20, f: 10, c: 6, na: 10, src: "est", note: "約 300 g，待拍標示" },
   { id: "soymilk", cat: "menu", name: "無糖豆漿", unit: "500 mL", def: 1, kcal: 165, p: 17, f: 9, c: 5, na: 100, src: "est" },
-  { id: "rice", cat: "menu", name: "白飯＋紫米", unit: "碗", def: 3, kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est", note: "一碗約 200 g" },
+  { id: "rice", cat: "menu", name: "白飯＋紫米", unit: "碗", def: 3, defBy: { train: 3, rest: 2 }, kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est", note: "一碗約 200 g" },
   { id: "sweet-potato", cat: "menu", name: "夯地瓜", unit: "條", def: 1, kcal: 240, p: 2.5, f: 0.4, c: 56, na: 60, src: "est", note: "7-11，待拍標示" },
   { id: "veg-mix", cat: "menu", name: "冷凍綜合蔬菜", unit: "250 g", def: 1, kcal: 80, p: 5.4, f: 0.6, c: 13.4, na: 73, src: "label", note: "科克蘭 2.49 kg" },
   { id: "walnut", cat: "menu", name: "原味核桃", unit: "30 g", def: 1, kcal: 196, p: 4.6, f: 19.6, c: 4.1, na: 1, src: "est" },
@@ -20,7 +21,13 @@ window.FOODS = [
   { id: "monster-lc", cat: "drink", name: "低卡魔爪", unit: "罐", def: 1, kcal: 10, p: 0, f: 0, c: 2, na: 180, caf: 114, src: "est", note: "待拍標示" },
   { id: "coke-zero", cat: "drink", name: "零卡可樂", unit: "罐", def: 1, kcal: 0, p: 0, f: 0, c: 0, na: 40, caf: 33, src: "est", note: "待拍標示" },
 
-  { id: "salmon-box", cat: "db", name: "viebox 雙鮭魚餐盒", unit: "盒", kcal: 620, p: 46, f: 32, c: 30, na: 900, src: "est", note: "只知鮭魚 200 g，其餘待補" },
+  // cat "out" = 常吃外食，搜尋時排最前面。全部是估計值，店家有公布標示再換。
+  { id: "out-steak", cat: "out", name: "厚切牛排（不加醬）", unit: "份", kcal: 480, p: 45, f: 32, c: 2, na: 400, src: "est", note: "以熟重約 180 g 估" },
+  { id: "out-beef-noodle", cat: "out", name: "紅燒牛肉麵", unit: "碗", kcal: 650, p: 38, f: 22, c: 75, na: 2600, src: "est", note: "湯喝完的鈉；少喝湯約減半" },
+  { id: "out-shrimp-rice", cat: "out", name: "蝦仁蛋炒飯", unit: "份", kcal: 720, p: 26, f: 26, c: 95, na: 1500, src: "est" },
+  { id: "out-shrimp-rice-brown", cat: "out", name: "蝦仁蛋炒飯（糙米）", unit: "份", kcal: 700, p: 27, f: 26, c: 90, na: 1500, src: "est" },
+  { id: "brown-rice", cat: "out", name: "糙米飯", unit: "碗", kcal: 270, p: 6, f: 2, c: 57, na: 4, src: "est" },
+  { id: "salmon-box", cat: "out", name: "viebox 雙鮭魚餐盒", unit: "盒", kcal: 620, p: 46, f: 32, c: 30, na: 900, src: "est", note: "只知鮭魚 200 g，其餘待補" },
   { id: "cucumber", cat: "db", name: "小黃瓜", unit: "條", kcal: 15, p: 0.9, f: 0.2, c: 2.6, na: 5, src: "est" },
   { id: "tea-egg", cat: "db", name: "茶葉蛋", unit: "顆", kcal: 75, p: 6.5, f: 5, c: 1, na: 190, src: "est", note: "7-11，待拍標示" },
   { id: "egg-white", cat: "db", name: "蛋白", unit: "顆", kcal: 17, p: 3.6, f: 0, c: 0.2, na: 55, src: "est" },

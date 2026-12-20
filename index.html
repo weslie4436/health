@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#f4f2ec">
 <title>Health</title>
-<link rel="stylesheet" href="app.css?v=1">
+<link rel="stylesheet" href="app.css?v=2">
 </head>
 <body>
 <main id="view"></main>
@@ -24,12 +24,22 @@
       <button id="sheet-close" class="ghost">關閉</button>
     </div>
     <ul id="results" class="rows"></ul>
+    <details class="own">
+      <summary>自己輸入一筆</summary>
+      <form id="own" class="form">
+        <label>名稱<input name="name" autocomplete="off"></label>
+        <label>大卡<input name="kcal" inputmode="decimal"></label>
+        <label>蛋白質 g<input name="p" inputmode="decimal"></label>
+        <button class="primary">加入</button>
+      </form>
+    </details>
+    <p class="src">食材資料：衛生福利部食品藥物管理署「食品營養成分資料庫」，政府資料開放授權條款第 1 版</p>
   </div>
 </div>
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="foods.js?v=1"></script>
-<script src="app.js?v=1"></script>
+<script src="foods.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
