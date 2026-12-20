@@ -193,7 +193,7 @@
       <section class="sum">
         <div class="big">
           <div>${count("p", r0(t.p), 6)}<small>/ ${T.p} g 蛋白質</small></div>
-          <div>${count("kcal", r0(t.kcal), 5, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡</small></div>
+          <div>${count("kcal", r0(t.kcal), 5, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡上限<br>${t.kcal > kmax ? `超過 ${r0(t.kcal - kmax)}` : `還能吃 ${r0(kmax - t.kcal)}`}</small></div>
         </div>
         <div class="bars">
           ${bar("PR", t.p, T.p, 5, 3)}
@@ -203,7 +203,7 @@
         </div>
       </section>
       <div class="chips">
-        <button class="mode ${m}" data-act="mode">${m === "train" ? "重訓日" : "休息日"}・${T.kcal[m]} 大卡</button>
+        <button class="mode ${m}" data-act="mode">今天算${m === "train" ? "重訓日" : "休息日"}</button>
       </div>
       <div class="chips">
         ${[["lift", "重訓"], ["cardio", "有氧"]].map(([k, n]) =>
@@ -386,7 +386,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=7";
+    sc.src = "tfnd.js?v=8";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",

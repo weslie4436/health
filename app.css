@@ -65,7 +65,7 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 .sum::before, .sum::after { content: ""; position: absolute; width: 10px; height: 10px; border: 2px solid var(--holo); }
 .sum::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
 .sum::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
-.big { display: flex; gap: 18px; align-items: flex-end; flex-wrap: wrap; }
+.big { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
 .big small { display: block; color: var(--holo-2); font-size: 12px; margin-top: 8px; }
 .bars { margin-top: 14px; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
