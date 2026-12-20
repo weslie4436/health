@@ -148,6 +148,8 @@ li.done .gain { color: var(--text); font-weight: 600; }
 .own { margin-top: 10px; } .own summary { color: var(--holo); font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .own .form { flex-wrap: wrap; } .own .form label:first-child { flex: 1 1 100%; }
 
+.ver { text-align: center; font: 11px var(--mono); color: var(--holo-3); padding-bottom: 8px; }
+
 /* ---- 底部分頁 ---- */
 .tabs { position: fixed; left: 0; right: 0; bottom: 0; display: flex; background: rgba(5,13,9,.92); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 5; }
 .tabs button { flex: 1; height: 56px; color: var(--holo-3); font-weight: 600; position: relative; }
