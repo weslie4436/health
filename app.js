@@ -7,7 +7,7 @@
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
   const db = Object.assign({ days: {}, body: [], lifts: {}, custom: {}, liftNames: [] }, load());
-  const save = () => localStorage.setItem(KEY, JSON.stringify(db));
+  const save = () => { localStorage.setItem(KEY, JSON.stringify(db)); window.SYNC && SYNC.changed(); };
   Object.assign(byId, db.custom); // 之前從資料庫加過的食物，營養值留一份，不受資料庫更新影響
 
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -386,7 +386,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=8";
+    sc.src = "tfnd.js?v=9";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
@@ -446,6 +446,44 @@
     dayData().items[id] = 1;
     f.reset(); save(); closeSheet(); render(); sfx.ok(); toast(`已加入 ${name}`);
   });
+
+  // ---------- 雲端同步 ----------
+  const cloud = $("#cloud");
+  const CLOUD_TEXT = { off: "雲端未開啟", syncing: "同步中…", ok: "雲端已同步", offline: "離線，連上後再同步", unsupported: "這個瀏覽器不支援雲端同步" };
+  function paintCloud(s) {
+    cloud.innerHTML = `・${CLOUD_TEXT[s]}` + (s === "off" ? `<button data-cloud="enable">開啟雲端同步</button>`
+      : SYNC.on ? `<button data-cloud="link">複製鑰匙連結</button>` : "");
+  }
+  cloud.addEventListener("click", async e => {
+    const act = e.target.dataset.cloud; if (!act) return;
+    if (act === "enable") { await SYNC.enable(); return toast(SYNC.status === "ok" ? "已開啟，資料已加密上傳" : "已開啟，連上網路後會上傳"); }
+    try { await navigator.clipboard.writeText(SYNC.link); toast("已複製。這條連結就是鑰匙，別外傳"); }
+    catch { toast("複製失敗，請直接複製網址列"); }
+  });
+  // 兩邊都改過時的合併：同一天、同一筆以這台為準，其餘取聯集
+  function mergeDb(local, remote) {
+    const byDate = {}; for (const e of [...(remote.body || []), ...(local.body || [])]) byDate[e.d] = e;
+    const lifts = { ...remote.lifts };
+    for (const [n, sets] of Object.entries(local.lifts || {})) if (!lifts[n] || sets.length >= lifts[n].length) lifts[n] = sets;
+    const days = { ...remote.days };
+    for (const [d, l] of Object.entries(local.days || {})) {
+      const r = days[d] || {};
+      days[d] = { ...r, ...l, items: { ...r.items, ...l.items }, ...(r.act || l.act ? { act: { ...r.act, ...l.act } } : {}) };
+    }
+    return { days, body: Object.values(byDate), lifts,
+      custom: { ...remote.custom, ...local.custom }, liftNames: [...new Set([...(remote.liftNames || []), ...(local.liftNames || [])])] };
+  }
+  const hasData = () => Object.keys(db.days).length + db.body.length + Object.keys(db.lifts).length > 0;
+  if (window.SYNC) SYNC.start({
+    get: () => db, merge: mergeDb, hasData, onStatus: paintCloud,
+    set(next) {
+      for (const k of Object.keys(db)) delete db[k];
+      Object.assign(db, { days: {}, body: [], lifts: {}, custom: {}, liftNames: [] }, next);
+      localStorage.setItem(KEY, JSON.stringify(db));
+      Object.assign(byId, db.custom); render();
+    },
+  });
+  else cloud.textContent = "";
 
   render();
 })();

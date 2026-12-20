@@ -158,6 +158,7 @@ li.done .gain { color: var(--text); font-weight: 600; }
 .own { margin-top: 10px; } .own summary { color: var(--holo); font-weight: 600; min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .own .form { flex-wrap: wrap; } .own .form label:first-child { flex: 1 1 100%; }
 
+.ver button { color: var(--holo); text-decoration: underline; margin-left: 8px; min-height: 44px; font: inherit; }
 .ver { text-align: center; font: 11px var(--mono); color: var(--holo-3); padding-bottom: 8px; }
 
 /* ---- 底部分頁 ---- */
