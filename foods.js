@@ -3,7 +3,7 @@
 // cat: "menu" = 每日固定菜單；"drink" = 飲料；"db" = 其他可搜尋的食物。
 // def: 固定菜單的預設份數（點一下就記這麼多）。
 // kcal 依「重訓日 train／休息日 rest」切換；waist 是腰圍目標；wake 是固定起床時間（算睡眠用）。
-window.TARGETS = { p: 145, kcal: { train: 2500, rest: 2220 }, na: 2000, caf: 300, waist: 89, wake: "08:00", liftDays: 4 };
+window.TARGETS = { p: 145, kcal: { train: 2300, rest: 2100 }, na: 2000, caf: 300, waist: 89, wake: "08:00", liftDays: 4 };
 
 window.FOODS = [
   { id: "chicken-can", cat: "menu", name: "雞肉罐頭", unit: "罐", def: 1, kcal: 214, p: 45.5, f: 3.5, c: 0, na: 735, src: "label", note: "科克蘭 354 g，固形量 3.5 份" },

@@ -386,7 +386,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=9";
+    sc.src = "tfnd.js?v=10";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
