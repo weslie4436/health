@@ -20,6 +20,7 @@ window.FOODS = [
   { id: "fruit", cat: "menu", name: "水果", unit: "份", def: 1, kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est", note: "以一根香蕉計" },
 
   { id: "monster-lc", cat: "drink", name: "白魔爪（超越）", unit: "罐", def: 1, kcal: 11, p: 0, f: 0, c: 2.8, na: 284, caf: 114, src: "label", note: "355 mL；咖啡因量仍是估計" },
+  { id: "mcd-black", cat: "drink", name: "麥當勞黑咖啡", unit: "杯", def: 1, kcal: 20, p: 0, f: 0, c: 1, na: 5, caf: 120, src: "est", note: "熱量依官網約 15–25；咖啡因查不到，先用估計" },
   { id: "coke-zero", cat: "drink", name: "零卡可樂", unit: "罐", def: 1, kcal: 0, p: 0, f: 0, c: 0, na: 40, caf: 33, src: "est", note: "待拍標示" },
 
   // cat "out" = 常吃外食，搜尋時排最前面。全部是估計值，店家有公布標示再換。
