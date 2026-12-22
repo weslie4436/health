@@ -1,9 +1,9 @@
 // 拍一下：同一個相機認條碼、拍標示、拍餐點。
-import { r1 } from "./core.js?v=29";
-import { FOODS } from "./foods.js?v=29";
-import { byId, dayData, db, save } from "./store.js?v=29";
-import { sync } from "./sync.js?v=29";
-import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=29";
+import { r1 } from "./core.js?v=30";
+import { FOODS } from "./foods.js?v=30";
+import { byId, dayData, db, save } from "./store.js?v=30";
+import { sync } from "./sync.js?v=30";
+import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=30";
 
 const scan = $("#scan"), video = $("#cam"), scanMsg = $("#scan-msg"), shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
 const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", busy: "AI 目前忙線，過一會再拍一次", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };

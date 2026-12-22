@@ -1,14 +1,14 @@
 // 三個水槽：蛋白質、碳水、脂肪。水怎麼動在 water.js 算，這裡管倒水、放水、把水畫出來。
 // 兩層畫布：下層是杯底和「照菜單吃完會到哪」的淡色水位；上層用顯示卡畫水。
 // 沒有顯示卡、或手機開了「減少動態效果」時，水直接在下層畫成靜止的水位。
-import { cut, feel } from "./tilt.js?v=29";
-import { Water } from "./water.js?v=29";
+import { cut, feel } from "./tilt.js?v=30";
+import { CALM, Water } from "./water.js?v=30";
 
 const HUE = [[31, 169, 122], [58, 143, 214], [185, 143, 47]], CORAL = [255, 143, 112], GOAL = 0.76; // 目標線在水槽的 76% 高（app.css 的刻度同一個數字），上面留給超過的量
-const GAP = 8, ROUND = 14, CELL = 6.2, PULL = 6000, PAD = 4, FULL = 150; // 間距、圓角、一格幾點、一倍重力每秒加速幾點、貼圖外圈、貼圖裡「滿」是多少
+const GAP = 8, ROUND = 14, CELL = 6.2, PULL = 6000, PAD = 4, FULL = 150, REST = 1, LONG = 8; // 間距、圓角、一格幾點、一倍重力每秒加速幾點、貼圖外圈、貼圖裡「滿」是多少、安靜幾秒算停了、手機幾秒沒動就一定算停了
 const calm = matchMedia("(prefers-reduced-motion: reduce)"), rgba = (c, a) => `rgba(${c},${a})`, layer = () => { const c = document.createElement("canvas"); c.setAttribute("aria-hidden", "true"); return c; };
 const under = layer(), ctx = under.getContext("2d"), over = layer();
-export const tanks = HUE.map((c, i) => ({ c, cap: i > 0, v: 0, end: 0, endTo: 0, w: null, want: 0, goal: 0, rate: 0, owe: 0, still: 0, held: [0, 0] }));
+export const tanks = HUE.map((c, i) => ({ c, cap: i > 0, v: 0, end: 0, endTo: 0, w: null, want: 0, goal: 0, rate: 0, owe: 0, still: 0, idle: 0, held: [0, 0] }));
 let tw = 0, th = 0, one = 0, dpr = 1, clock = 0, gl = null, up = [0, -1];
 
 // ---------- 顯示卡 ----------
@@ -102,9 +102,9 @@ function blot(t, X, Y, p, q, s) { // 把一顆水粒暈開到旁邊 4×4 點
 }
 function flow(t, dt, f) {
   const { w } = t, gx = (PULL * f.x * w.nx) / one, gy = (PULL * f.y * w.ny) / th, busy = w.n !== t.want;
-  // 水停了、手機也沒動：不用算，省電
-  if (!busy && w.top < 0.9 && Math.abs(f.x - t.held[0]) + Math.abs(f.y - t.held[1]) < 0.02) t.still += dt; else { t.still = 0; t.held = [f.x, f.y]; }
-  if (t.still < 0.6) {
+  // 水停了、手機也沒動：不用算，省電。看整體不看最快的一顆：歪著拿時水面總有幾顆在微微滾，等它們全停會等不到
+  if (busy || Math.abs(f.x - t.held[0]) + Math.abs(f.y - t.held[1]) > 0.02) { t.still = t.idle = 0; t.held = [f.x, f.y]; } else { t.idle += dt; t.still = w.pace < CALM || t.idle > LONG ? t.still + dt : 0; }
+  if (t.still < REST) {
     const times = Math.min(5, Math.max(1, Math.ceil(dt * 60 - 0.3), Math.ceil((w.top * dt) / 2.5))), h = dt / times; // 動得越快切得越細
     for (let k = 0; k < times; k++) {
       t.owe += t.rate * h;
@@ -147,7 +147,7 @@ function water() {
     const { w, W, H, map: m, full, pix } = t, from = n; m.fill(0);
     for (let p = 0; p < w.n; p++) { const lone = Math.min(1, Math.max(0, (0.6 - w.den[p]) * 3)), a = 1 + lone * (0.3 + ((p * 0.618) % 1)); spot(t, w.x[p], w.y[p], a, w.dye[p] ? a : 0, w.milk[p]); } // 飛在空中的加重一點，才看得到水珠
     for (let b = 0; b < w.bn; b++) { const e = w.b[b], o = n++ * 4; blot(t, e.x, e.y, 0, 0, 8 * e.r * e.r); P[o] = (e.x - 1) * unit; P[o + 1] = (e.y - 1) * unit; P[o + 2] = e.r * unit * Math.min(1, e.life * 6); P[o + 3] = Math.max(0, Math.min(1, (e.wet - 0.45) * 2)); }
-    ranges.push([from, n - from]); if (t.still < 0.6) w.even(m, full, W, PAD);
+    ranges.push([from, n - from]); if (t.still < REST) w.even(m, full, W, PAD);
     for (let i = 0, o = 0, s = 0; i < W * H; i++, o += 4, s += 3) { const z = full[i] * FULL; pix[o] = Math.min(255, m[s] * z); pix[o + 1] = Math.min(255, m[s + 1] * z); pix[o + 2] = Math.min(255, m[s + 2] * z); }
     g.bindTexture(g.TEXTURE_2D, map[i]); g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, W, H, 0, g.RGBA, g.UNSIGNED_BYTE, pix);
     common(body, i, t); g.uniform2f(body.u.grid, W, H); g.uniform1f(body.u.rest, cut(t.v, up[0], up[1], one, th)); g.uniform1f(body.u.t, clock + i * 2); g.drawArrays(g.TRIANGLES, 0, 3);

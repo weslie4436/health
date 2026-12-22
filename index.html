@@ -10,7 +10,7 @@
 // 版本自我檢查：主畫面捷徑和瀏覽器會留著舊的 index.html，?v= 只管得到 css／js。
 // 每次開啟、每次切回前景都問一次 version.json（不走快取）；伺服器比較新就帶著新版號重新載入。
 (function () {
-  var APP_V = 29;
+  var APP_V = 30;
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!(j.v > APP_V)) return;
@@ -23,14 +23,14 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=29">
+<link rel="stylesheet" href="app.css?v=30">
 </head>
 <body>
 <canvas id="sea" aria-hidden="true"></canvas>
 <div id="mini" class="mini" aria-hidden="true"></div>
 <main id="view"></main>
 
-<footer class="ver">v29<span id="cloud"></span></footer>
+<footer class="ver">v30<span id="cloud"></span></footer>
 
 <nav class="tabs" aria-label="主選單">
   <button data-tab="today" class="on">今日</button>
@@ -90,6 +90,6 @@
     <div id="ai-body"></div>
   </div>
 </div>
-<script type="module" src="app.js?v=29"></script>
+<script type="module" src="app.js?v=30"></script>
 </body>
 </html>

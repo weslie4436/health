@@ -1,9 +1,9 @@
 // 身體頁：腰圍、體重、睡眠與兩週檢查。
-import { addBody, avg, bodyStats, gap, r1, review, RULE } from "./core.js?v=29";
-import { TARGETS as T } from "./foods.js?v=29";
-import { byId, db, save, todayIso } from "./store.js?v=29";
-import { esc, num, pages, render, sfx, toast, view } from "./ui.js?v=29";
-import { nights, watchBody } from "./watch.js?v=29";
+import { addBody, avg, bodyStats, gap, r1, review, RULE } from "./core.js?v=30";
+import { TARGETS as T } from "./foods.js?v=30";
+import { byId, db, save, todayIso } from "./store.js?v=30";
+import { esc, num, pages, render, sfx, toast, view } from "./ui.js?v=30";
+import { nights, watchBody } from "./watch.js?v=30";
 
 function chart(pts, goal) {
   if (pts.length < 2) return "";

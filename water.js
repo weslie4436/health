@@ -2,13 +2,13 @@
 // 另外解一次密度，把擠在一起的水粒推開、散開的收回來，怎麼搖水量都不變（Kugelstadt 等 2019，Implicit Density Projection）。
 // 撞擊的地方捲進空氣，變成泡泡往上浮、在水面疊成泡沫再慢慢破掉（Ihmsen 等 2012 的做法簡化）。
 // 只算數字、不碰畫面，測試直接在 node 跑。長度單位是「格」，格子從 1 開始（0 是瓶壁），y 向下。
-export const PER = 4; // 每格幾顆水粒
-const EDGE = 0.03, MAXB = 220, TIMES = 24, RUB = 8; // 離瓶壁最近多少、最多幾顆泡泡、壓力解幾次、瓶壁多黏
+export const PER = 4, CALM = 2.5; // 每格幾顆水粒；整體速度低於多少算停了（格／秒）
+const EDGE = 0.03, MAXB = 220, TIMES = 24, RUB = 8, THIN = 25; // 離瓶壁最近多少、最多幾顆泡泡、壓力解幾次、瓶壁多黏、薄薄一層水時多黏
 
 export class Water {
   constructor(nx, ny, r) { // 幾格寬、幾格高、圓角半徑幾格
     const S = nx + 3, m = S * (ny + 3), max = nx * ny * PER + 8, f = k => new Float64Array(k);
-    Object.assign(this, { nx, ny, r, S, max, n: 0, bn: 0, fizz: 0, top: 0, cling: 1 });
+    Object.assign(this, { nx, ny, r, S, max, n: 0, bn: 0, fizz: 0, top: 0, pace: 0, cling: 1 }); // top：最快的一顆多快；pace：整體多快
     for (const k of ["x", "y", "vx", "vy", "ax", "ay", "bx", "by"]) this[k] = f(max); // 位置、速度、速度在水粒附近的變化
     this.den = f(max); // 水粒周圍有多滿：1＝在水裡，接近 0＝飛在空中的水珠
     this.dye = new Uint8Array(max); this.milk = f(max); // 1＝超過目標的那部分；搖進多少空氣（0–1，越多越白濁）
@@ -113,7 +113,8 @@ export class Water {
       if (j > 1 && !fv[k] && wv[k] > 0) this.lean(v, fv, k, Math.max(rho[k], rho[k - S]));
     }
     // 4. 格子 → 水粒，再往前走
-    const slow = Math.exp(-drag * dt), clear = Math.exp(-dt / 1.6), pop = Math.exp(-dt / 0.4); let top = 0;
+    // 只有薄薄一層時被玻璃黏住，不然幾克的水會在瓶角一直晃（水太少，壓力忽有忽無）；兩三層以上就沒影響
+    const slow = Math.exp(-(drag + THIN * Math.exp(-n / (nx * PER))) * dt), clear = Math.exp(-dt / 1.6), pop = Math.exp(-dt / 0.4); let top = 0, sum = 0;
     for (let p = 0; p < n; p++) {
       const X = x[p], Y = y[p], I = X | 0, J = Y | 0, sx = X < 1.5 ? 1 : X > nx + 0.5 ? nx : X - 0.5, sy = Y < 1.5 ? 1 : Y > ny + 0.5 ? ny : Y - 0.5, i = sx | 0, j = sy | 0, fx = X - I, fy = Y - J, gx_ = sx - i, gy_ = sy - j;
       let k = I + j * S, a = (1 - fx) * (1 - gy_), b = fx * (1 - gy_), c = (1 - fx) * gy_, d = fx * gy_;
@@ -127,9 +128,9 @@ export class Water {
       milk[p] = Math.min(1, milk[p] * (den[p] < 0.75 ? pop : clear) + mash[I + J * S]);
       x[p] = X + dt * (U + 0.5 * dt * (ax[p] * U + ay[p] * V)) + 0.6 * mx; y[p] = Y + dt * (V + 0.5 * dt * (bx[p] * U + by[p] * V)) + 0.6 * my;
       if (x[p] < 1 + r || x[p] > nx + 1 - r || y[p] < 1 + r || y[p] > ny + 1 - r) this.keep(p);
-      const e = (x[p] - X) ** 2 + (y[p] - Y) ** 2; if (e > top) top = e; // 實際走了多遠；貼在瓶底的水滴雖然一直受重力，但沒有動
+      const e = (x[p] - X) ** 2 + (y[p] - Y) ** 2; sum += e; if (e > top) top = e; // 實際走了多遠；貼在瓶底的水滴雖然一直受重力，但沒有動
     }
-    if (dt) this.top = Math.sqrt(top) / dt; this.fizz = Math.min(1, this.fizz + hit * 6e-5);
+    if (dt) { this.top = Math.sqrt(top) / dt; this.pace = n ? Math.sqrt(sum / n) / dt : 0; } this.fizz = Math.min(1, this.fizz + hit * 6e-5);
   }
   // 輕的往上跑：超過目標的那層、搖進去的空氣，都跟上面附近的水粒對調（只換顏色，不動水流），搖散了會自己分開、攤平
   rise(dt, gx, gy) {

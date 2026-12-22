@@ -7,9 +7,9 @@ export function upward(beta, gamma) { const b = beta * RAD, c = gamma * RAD; ret
 const face = (x, y, turn) => { const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD); return [x * c - y * s, -(x * s + y * c)]; }; // 換成畫面方向（y 向下）；turn 是畫面轉了幾度
 // 水感受到的力（單位：幾倍重力）和水面朝哪邊。acc 是加速度感測器的讀數，沒有就只算重力；sign 是這支手機的正負號
 export function pull(up, acc, sign, turn = 0) {
-  const s = clamp((Math.hypot(up[0], up[1]) - 0.12) / 0.25, 0, 1), k = s * s * (3 - 2 * s); // 平放在桌上分不出上下，慢慢當成直立
-  const [gx, gy] = face(-up[0], -up[1], turn), [ax, ay] = acc ? face((sign * acc[0]) / ONE + up[0], (sign * acc[1]) / ONE + up[1], turn) : [0, 0];
-  const x = gx + ax * SHAKE, y = gy + 1 - k + ay * SHAKE, m = Math.max(1, Math.hypot(x, y) / 7), ux = -gx * k, uy = -gy * k - 1 + k, l = Math.hypot(ux, uy) || 1;
+  const s = clamp((Math.hypot(up[0], up[1]) - 0.12) / 0.25, 0, 1), k = s * s * (3 - 2 * s); // 平放在桌上分不出上下，慢慢當成直立；水和虛線用同一個方向，才會平行
+  const [gx, gy] = face(-up[0] * k, -up[1] * k, turn), [ax, ay] = acc ? face((sign * acc[0]) / ONE + up[0], (sign * acc[1]) / ONE + up[1], turn) : [0, 0];
+  const x = gx + ax * SHAKE, y = gy + 1 - k + ay * SHAKE, m = Math.max(1, Math.hypot(x, y) / 7), ux = -gx, uy = -gy - 1 + k, l = Math.hypot(ux, uy) || 1;
   return { x: x / m, y: y / m, ux: ux / l, uy: uy / l };
 }
 // 瓶子裡裝 v（0–1）滿時，水面離瓶子中心多高（沿著 ux、uy 這個「上」的方向，瓶子 w×h）
