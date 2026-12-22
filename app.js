@@ -12,7 +12,7 @@
 
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
   const todayIso = () => iso(new Date());
-  let tab = "today", day = todayIso();
+  let tab = "today", day = todayIso(), tidy = false;
   const dayData = () => (db.days[day] ||= { items: {} });
   const r0 = n => Math.round(n), r1 = n => Math.round(n * 10) / 10;
   const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDate() + n); return iso(x); };
@@ -182,7 +182,12 @@
     const t = totals(), d = new Date(day + "T00:00");
     const wk = "日一二三四五六"[d.getDay()];
     const items = dayData().items;
-    const extra = Object.keys(items).filter(id => byId[id] && (byId[id].cat === "db" || byId[id].cat === "out"));
+    // 自己拍過／建過的東西，照記過的天數排，常吃的在上面
+    const used = id => Object.values(db.days).filter(x => x.items && x.items[id]).length;
+    const mine = Object.values(db.custom).filter(f => f.own && !f.hidden).sort((a, b) => used(b.id) - used(a.id) || (b.id > a.id ? 1 : -1))
+      .filter((f, i) => i < 12 || items[f.id]);
+    const shown = new Set(mine.map(f => f.id));
+    const extra = Object.keys(items).filter(id => byId[id] && !shown.has(id) && (byId[id].cat === "db" || byId[id].cat === "out"));
     const dd = dayData(), act = dd.act || {}, m = modeOf(day), kmax = T.kcal[m];
     const bed = (db.days[addDays(day, -1)] || {}).bed || "", sh = sleepH(bed);
     const warn = (v, max) => (v > max ? "over-text" : "");
@@ -213,12 +218,13 @@
       <ul class="rows">${FOODS.filter(f => f.cat === "menu").map(row).join("")}</ul>
       <h2>02 飲料</h2>
       <ul class="rows">${FOODS.filter(f => f.cat === "drink").map(row).join("")}</ul>
-      ${extra.length ? `<h2>03 其他</h2><ul class="rows">${extra.map(id => row(byId[id])).join("")}</ul>` : ""}
+      ${mine.length ? `<h2>03 我的常吃<button class="tidy" data-act="tidy">${tidy ? "完成" : "整理"}</button></h2><ul class="rows">${mine.map(f => tidy
+        ? `<li data-id="${f.id}" style="padding-left:14px"><div class="what"><b>${esc(f.name)}</b></div><button class="tidy" data-act="drop">移除</button></li>` : row(f)).join("")}</ul>` : ""}
+      ${extra.length ? `<h2>其他</h2><ul class="rows">${extra.map(id => row(byId[id])).join("")}</ul>` : ""}
       <h2>04 外食與其他</h2>
       <div class="adds">
         <button data-act="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>搜尋<small>外食與資料庫</small></button>
-        <button data-act="scan"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>掃條碼<small>包裝食品</small></button>
-        <button data-act="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照估算<small>餐點或營養標示</small></button>
+        <button data-act="cam"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍一下<small>條碼、標示、餐點</small></button>
       </div>`;
   }
 
@@ -323,8 +329,9 @@
     if (act === "prev") return shiftDay(-1);
     if (act === "next") return shiftDay(1);
     if (act === "search") return openSheet();
-    if (act === "scan") return openScan();
-    if (act === "photo") { pending = ""; return SYNC.on ? shot.click() : toast("要先開啟雲端同步"); }
+    if (act === "cam") return openScan();
+    if (act === "tidy") return (tidy = !tidy, render());
+    if (act === "drop") { db.custom[id].hidden = true; save(); return render(); } // 只從常吃清單藏起來，過去的紀錄照算
     const dd = dayData();
     if (act === "lift" || act === "cardio") {
       (dd.act ||= {})[act] = !dd.act[act];
@@ -384,7 +391,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=22";
+    sc.src = "tfnd.js?v=23";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
@@ -445,82 +452,39 @@
     f.reset(); save(); closeSheet(); render(); sfx.ok(); toast(`已加入 ${name}`);
   });
 
-  // ---------- 拍照估算 ----------
-  const shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
+  // ---------- 拍一下：同一個相機認條碼、拍標示、拍餐點 ----------
+  const scan = $("#scan"), video = $("#cam"), scanMsg = $("#scan-msg"), shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
   const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", busy: "AI 目前忙線，過一會再拍一次", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
-  // 長邊縮到 1280，上傳快、也夠讀標示
-  async function shrink(file) {
-    const url = URL.createObjectURL(file), img = new Image();
-    try {
-      img.src = url; await img.decode();
-      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
-      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
-      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-      return c.toDataURL("image/jpeg", 0.82).split(",")[1];
-    } finally { URL.revokeObjectURL(url); }
-  }
   const AI_FIELDS = [["kcal", "大卡"], ["p", "蛋白質 g"], ["na", "鈉 mg"], ["caf", "咖啡因 mg"]];
-  let found = null, pending = ""; // pending：掃到但還沒有資料的條碼，下一次建檔時記住它
-  function showFound() {
-    const from = found.kind === "label" ? "抄自標示，每份 " : found.kind === "off" ? "公開資料庫，請對一下包裝・" : found.kind === "hand" ? "照包裝填，" : "AI 估計，";
-    aiBody.innerHTML = found.items.length ? found.items.map((it, i) => `<fieldset data-i="${i}">
-        <label class="pick"><input type="checkbox" name="use" checked><input name="name" value="${esc(it.name)}" aria-label="名稱"></label>
-        <small>${from}${esc(it.unit)}${it.note ? "・" + esc(it.note) : ""}</small>
-        <div class="nums">${AI_FIELDS.map(([k, n]) => `<label>${n}<input name="${k}" inputmode="decimal" value="${r1(it[k] || 0)}"></label>`).join("")}</div>
-      </fieldset>`).join("") + `<button class="primary" data-ai="add">加入今天</button>`
-      : `<p class="empty">照片裡認不出食物或營養標示</p>`;
-  }
-  ai.addEventListener("change", e => { // 掃到的條碼對到清單裡已有的品項
-    if (e.target.name !== "link" || !e.target.value || !pending) return;
-    const code = pending; db.barcodes[code] = e.target.value; pending = ""; ai.hidden = true; onCode(code);
-  });
-  shot.addEventListener("change", async () => {
-    const file = shot.files[0]; shot.value = "";
-    if (!file) return;
-    ai.hidden = false; found = null; aiBody.innerHTML = `<p class="empty">分析中…</p>`;
-    try { found = await SYNC.estimate("image/jpeg", await shrink(file)); found.code = pending; showFound(); sfx.ok(); }
-    catch (e) { sfx.no(); aiBody.innerHTML = `<p class="empty">${AI_ERR[e.message] || "分析失敗，請再試一次"}</p>`; }
-  });
-  ai.addEventListener("click", e => {
-    if (e.target === ai || e.target.id === "ai-close") return (pending = "", ai.hidden = true);
-    if (e.target.dataset.ai === "label") return SYNC.on ? shot.click() : toast("要先開啟雲端同步");
-    if (e.target.dataset.ai === "hand") { found = { kind: "hand", code: pending, items: [{ name: "", unit: "一份", kcal: 0, p: 0, f: 0, c: 0, na: 0, caf: 0 }] }; return showFound(); }
-    if (e.target.dataset.ai !== "add" || !found) return;
-    let n = 0;
-    aiBody.querySelectorAll("fieldset").forEach(fs => {
-      const el = k => fs.querySelector(`[name="${k}"]`), it = found.items[+fs.dataset.i];
-      if (!el("use").checked) return;
-      const num = k => Math.max(0, parseFloat(el(k).value) || 0), id = `own:${Date.now()}-${n++}`;
-      db.custom[id] = byId[id] = { id, cat: "out", own: true, src: found.kind === "label" || found.kind === "hand" ? "label" : "est", unit: it.unit || "份",
-        name: el("name").value.trim() || it.name || "未命名食品", kcal: num("kcal"), p: num("p"), f: it.f || 0, c: it.c || 0, na: num("na"), caf: num("caf") };
-      dayData().items[id] = 1;
-      if (found.code && !db.barcodes[found.code]) db.barcodes[found.code] = id; // 同一個條碼下次直接加
-    });
-    if (!n) return toast("沒有勾選任何品項");
-    pending = ""; save(); ai.hidden = true; render(); toast(`已加入 ${n} 項`);
-  });
-
-  // ---------- 掃條碼 ----------
-  const scan = $("#scan"), video = $("#cam"), scanMsg = $("#scan-msg");
-  let reader = null;
+  let found = null, pending = "", pendingName = ""; // pending：掃到但還沒有資料的條碼，下一張照片跟它綁在一起
+  let reader = null, looking = false;
   const loadZxing = () => window.ZXing ? Promise.resolve() : new Promise((ok, no) => {
     const sc = document.createElement("script"); sc.src = "vendor/zxing.min.js"; sc.onload = ok; sc.onerror = no; document.head.appendChild(sc);
   });
-  const stopScan = () => { reader && reader.reset(); reader = null; scan.hidden = true; };
+  const stopCam = () => { reader && reader.reset(); reader = null; scan.hidden = true; };
+  const closeCam = () => { stopCam(); pending = pendingName = ""; };
+  function paintScan(msg) {
+    scanMsg.textContent = msg;
+    const link = $("#scan-link");
+    link.hidden = !pending;
+    if (!pending) return;
+    const have = FOODS.filter(f => f.cat === "menu" || f.cat === "drink").concat(Object.values(db.custom).filter(f => f.own && !f.hidden));
+    link.querySelector("select").innerHTML = `<option value="">選一個品項…</option>${have.map(f => `<option value="${f.id}">${esc(f.name)}（${esc(f.unit)}）</option>`).join("")}`;
+  }
   async function openScan() {
-    scan.hidden = false; scanMsg.textContent = "開啟相機中…";
+    pending = pendingName = ""; looking = false; scan.hidden = false; paintScan("開啟相機中…");
     try {
       await loadZxing();
       const Z = window.ZXing, F = Z.BarcodeFormat;
       const hints = new Map([[Z.DecodeHintType.POSSIBLE_FORMATS, [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E]], [Z.DecodeHintType.TRY_HARDER, true]]);
       if (scan.hidden) return;
       const mine = (reader = new Z.BrowserMultiFormatReader(hints, 200));
-      await mine.decodeFromConstraints({ video: { facingMode: "environment", width: { ideal: 1280 } } }, video, res => {
-        if (res && reader === mine) { stopScan(); onCode(res.getText()); }
+      await mine.decodeFromConstraints({ video: { facingMode: "environment", width: { ideal: 1920 } } }, video, res => {
+        if (res && reader === mine && !pending && !looking) onCode(res.getText());
       });
-      if (reader === mine) scanMsg.textContent = "把條碼放進框裡";
-      else mine.reset(); // 相機開好前就關掉了
-    } catch { scanMsg.textContent = "開不了相機。可在下面直接輸入條碼數字"; }
+      if (reader !== mine) return mine.reset(); // 相機開好前就關掉了
+      if (!pending && !looking) paintScan("對準條碼會自動讀；標示或餐點按快門");
+    } catch { if (!pending) paintScan("開不了相機。按「用手機相機或相簿」"); }
   }
   // 公開的 Open Food Facts：只送條碼數字出去
   async function lookup(code) {
@@ -528,35 +492,108 @@
     if (!r.ok) return null;
     const p = (await r.json()).product, n = p && p.nutriments;
     if (!p) return null;
-    if (!n || n["energy-kcal_100g"] == null) return { bare: p.product_name_zh || p.product_name || "" }; // 只有名字、沒有營養數字
+    const name = p.product_name_zh || p.product_name || "";
+    if (!n || n["energy-kcal_100g"] == null) return { bare: true, name }; // 只有名字、沒有營養數字
     const per = n["energy-kcal_serving"] != null ? "serving" : "100g", v = k => +n[`${k}_${per}`] || 0;
-    return { name: p.product_name_zh || p.product_name || "", unit: per === "serving" ? p.serving_size || "一份" : "100 g",
+    return { name, unit: per === "serving" ? p.serving_size || "一份" : "100 g",
       kcal: v("energy-kcal"), p: v("proteins"), f: v("fat"), c: v("carbohydrates"), na: v("sodium") * 1000, caf: v("caffeine") * 1000 };
   }
   async function onCode(code) {
     const id = db.barcodes[code];
     if (id && byId[id]) {
+      stopCam(); pending = "";
       const items = dayData().items; items[id] = +((items[id] || 0) + 1).toFixed(2);
+      if (byId[id].hidden) delete byId[id].hidden;
       save(); render(); sfx.ok(); return toast(`已加入 ${byId[id].name}`);
     }
-    pending = code; found = null; ai.hidden = false; aiBody.innerHTML = `<p class="empty">查詢條碼 ${esc(code)}…</p>`;
+    looking = true; paintScan("查詢中…"); sfx.tab();
+    const mine = reader;
     let it = null; try { it = await lookup(code); } catch {}
-    if (pending !== code) return; // 查詢途中已關掉
-    if (it && !it.bare && it.bare !== "") { found = { kind: "off", code, items: [it] }; showFound(); return sfx.ok(); }
-    sfx.no();
-    const have = FOODS.filter(f => f.cat === "menu" || f.cat === "drink").concat(Object.values(db.custom).filter(f => f.own));
-    aiBody.innerHTML = `<p class="empty">條碼掃到了（${esc(code)}），但${it && it.bare ? `公開資料庫只有名稱「${esc(it.bare)}」、沒有營養數字` : "公開資料庫沒有這個商品"}。建一次檔，下次掃就直接加入。</p>
-      <button class="primary" data-ai="label">拍營養標示</button><button class="ghost" data-ai="hand">手動輸入</button>
-      <label class="link">就是清單裡的<select name="link"><option value="">選一個品項…</option>${have.map(f => `<option value="${f.id}">${esc(f.name)}（${esc(f.unit)}）</option>`).join("")}</select></label>`;
+    looking = false;
+    if (scan.hidden || reader !== mine) return; // 查詢途中關掉或按了快門
+    pending = code;
+    if (it && !it.bare) { stopCam(); found = { kind: "off", code, items: [it] }; ai.hidden = false; return showFound(); }
+    pendingName = (it && it.name) || "";
+    paintScan("沒看過這個條碼。翻到營養標示，按快門"); // 相機不關
   }
-  scan.addEventListener("click", e => { if (e.target === scan || e.target.id === "scan-close") stopScan(); });
+
+  // 長邊縮到 1600，上傳快、小字的標示也夠讀
+  function toJpeg(src, w, h) {
+    const k = Math.min(1, 1600 / Math.max(w, h)), c = document.createElement("canvas");
+    c.width = Math.round(w * k); c.height = Math.round(h * k);
+    c.getContext("2d").drawImage(src, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", 0.85).split(",")[1];
+  }
+  async function analyse(image) {
+    const code = pending, name = pendingName;
+    stopCam(); ai.hidden = false; found = null; aiBody.innerHTML = `<p class="empty">分析中…</p>`;
+    try {
+      const out = await SYNC.estimate("image/jpeg", image);
+      if (code && name && out.kind === "label" && out.items.length === 1) out.items[0].name = name;
+      found = { ...out, code }; showFound(); sfx.ok();
+    } catch (e) { sfx.no(); aiBody.innerHTML = `<p class="empty">${AI_ERR[e.message] || "分析失敗，請再試一次"}</p><button class="primary" data-ai="retry">再拍一次</button>`; }
+  }
+  const needSync = () => (SYNC.on ? false : (toast("要先開啟雲端同步（頁面最下面）"), true));
+  $("#snap").addEventListener("click", () => {
+    if (needSync()) return;
+    if (!video.videoWidth) return shot.click();
+    analyse(toJpeg(video, video.videoWidth, video.videoHeight));
+  });
+  $("#album").addEventListener("click", () => { if (!needSync()) shot.click(); });
+  shot.addEventListener("change", async () => {
+    const file = shot.files[0]; shot.value = "";
+    if (!file) return;
+    const url = URL.createObjectURL(file), img = new Image();
+    try { img.src = url; await img.decode(); analyse(toJpeg(img, img.width, img.height)); }
+    catch { toast("這張照片讀不了"); }
+    finally { URL.revokeObjectURL(url); }
+  });
+
+  function showFound() {
+    const from = found.kind === "label" ? "抄自標示，每份 " : found.kind === "off" ? "公開資料庫，請對一下包裝・" : found.kind === "hand" ? "照包裝填，" : "AI 估計，";
+    aiBody.innerHTML = found.items.length ? found.items.map((it, i) => `<fieldset data-i="${i}">
+        <label class="pick"><input type="checkbox" name="use" checked><input name="name" value="${esc(it.name)}" aria-label="名稱"></label>
+        <small>${from}${esc(it.unit)}${it.note ? "・" + esc(it.note) : ""}</small>
+        <div class="nums">${AI_FIELDS.map(([k, n]) => `<label>${n}<input name="${k}" inputmode="decimal" value="${r1(it[k] || 0)}"></label>`).join("")}</div>
+      </fieldset>`).join("") + `<button class="primary" data-ai="add">加入今天</button><button class="ghost" data-ai="keep">只存起來</button>`
+      : `<p class="empty">照片裡認不出食物或營養標示</p><button class="primary" data-ai="retry">再拍一次</button>`;
+  }
+  function store(eat) {
+    let n = 0;
+    aiBody.querySelectorAll("fieldset").forEach(fs => {
+      const el = k => fs.querySelector(`[name="${k}"]`), it = found.items[+fs.dataset.i];
+      if (!el("use").checked) return;
+      const num = k => Math.max(0, parseFloat(el(k).value) || 0), id = `own:${Date.now()}-${n++}`;
+      db.custom[id] = byId[id] = { id, cat: "out", own: true, src: found.kind === "label" || found.kind === "hand" ? "label" : "est", unit: it.unit || "份",
+        name: el("name").value.trim() || it.name || "未命名食品", kcal: num("kcal"), p: num("p"), f: it.f || 0, c: it.c || 0, na: num("na"), caf: num("caf") };
+      if (eat) dayData().items[id] = 1;
+      if (found.code && !db.barcodes[found.code]) db.barcodes[found.code] = id; // 同一個條碼下次直接加
+    });
+    if (!n) return toast("沒有勾選任何品項");
+    found = null; pending = pendingName = ""; save(); ai.hidden = true; render(); sfx.ok(); toast(eat ? `已加入 ${n} 項` : `已存到我的常吃`);
+  }
+  ai.addEventListener("click", e => {
+    const act = e.target.dataset.ai;
+    if (e.target === ai || e.target.id === "ai-close") return (pending = pendingName = "", ai.hidden = true);
+    if (act === "retry") { const code = pending || (found && found.code) || "", name = pendingName; ai.hidden = true; openScan(); pending = code; pendingName = name; if (code) paintScan("翻到營養標示，按快門"); return; }
+    if ((act === "add" || act === "keep") && found) store(act === "add");
+  });
+  scan.addEventListener("click", e => { if (e.target === scan || e.target.id === "scan-close") closeCam(); });
+  $("#scan-link select").addEventListener("change", e => { // 掃到的條碼就是清單裡已有的品項
+    if (!e.target.value || !pending) return;
+    const code = pending; db.barcodes[code] = e.target.value; pending = pendingName = ""; onCode(code);
+  });
+  $("#scan-hand").addEventListener("click", () => {
+    found = { kind: "hand", code: pending, items: [{ name: pendingName, unit: "一份", kcal: 0, p: 0, f: 0, c: 0, na: 0, caf: 0 }] };
+    stopCam(); ai.hidden = false; showFound();
+  });
   $("#scan-form").addEventListener("submit", e => {
     e.preventDefault();
     const code = e.target.elements.code.value.replace(/\D/g, "");
     if (!/^\d{8,14}$/.test(code)) return toast("條碼是 8 到 14 位數字");
-    e.target.reset(); stopScan(); onCode(code);
+    e.target.reset(); pending = pendingName = ""; onCode(code);
   });
-  document.addEventListener("visibilitychange", () => { if (document.hidden && !scan.hidden) stopScan(); });
+  document.addEventListener("visibilitychange", () => { if (document.hidden && !scan.hidden && !shot.files.length) { reader && reader.reset(); reader = null; scan.hidden = true; } });
 
   // ---------- 雲端同步 ----------
   const cloud = $("#cloud");

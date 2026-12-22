@@ -10,7 +10,7 @@
 // 版本自我檢查：主畫面捷徑和瀏覽器會留著舊的 index.html，?v= 只管得到 css／js。
 // 每次開啟、每次切回前景都問一次 version.json（不走快取）；伺服器比較新就帶著新版號重新載入。
 (function () {
-  var APP_V = 22;
+  var APP_V = 23;
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!(j.v > APP_V)) return;
@@ -23,13 +23,13 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=22">
+<link rel="stylesheet" href="app.css?v=23">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 <main id="view"></main>
 
-<footer class="ver">v22<span id="cloud"></span></footer>
+<footer class="ver">v23<span id="cloud"></span></footer>
 
 <nav class="tabs" aria-label="主選單">
   <button data-tab="today" class="on">今日</button>
@@ -62,21 +62,26 @@
 
 <div id="scan" class="sheet" hidden>
   <div class="sheet-card">
-    <div class="sheet-head"><b>掃條碼</b><button id="scan-close" class="ghost">關閉</button></div>
+    <div class="sheet-head"><b>拍一下</b><button id="scan-close" class="ghost">關閉</button></div>
     <div class="cam"><video id="cam" playsinline muted autoplay></video><i></i></div>
-    <p id="scan-msg" class="src"></p>
-    <form id="scan-form" class="form"><label>條碼數字<input name="code" inputmode="numeric" autocomplete="off"></label><button class="primary">查詢</button></form>
+    <p id="scan-msg"></p>
+    <button id="snap" class="primary">快門</button>
+    <label id="scan-link" class="link" hidden>或者它就是清單裡的<select></select></label>
+    <div class="cam-more"><button id="album" class="ghost">用手機相機或相簿</button><button id="scan-hand" class="ghost">手動輸入</button></div>
+    <details class="own"><summary>直接輸入條碼數字</summary>
+      <form id="scan-form" class="form"><label>條碼數字<input name="code" inputmode="numeric" autocomplete="off"></label><button class="primary">查詢</button></form>
+    </details>
   </div>
 </div>
 <input id="shot" type="file" accept="image/*" hidden>
 <div id="ai" class="sheet" hidden>
   <div class="sheet-card">
-    <div class="sheet-head"><b>拍照估算</b><button id="ai-close" class="ghost">關閉</button></div>
+    <div class="sheet-head"><b>確認內容</b><button id="ai-close" class="ghost">關閉</button></div>
     <div id="ai-body"></div>
   </div>
 </div>
-<script src="foods.js?v=22"></script>
-<script src="sync.js?v=22"></script>
-<script src="app.js?v=22"></script>
+<script src="foods.js?v=23"></script>
+<script src="sync.js?v=23"></script>
+<script src="app.js?v=23"></script>
 </body>
 </html>
