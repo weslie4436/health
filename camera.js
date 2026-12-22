@@ -1,13 +1,13 @@
 // 拍一下：同一個相機認條碼、拍標示、拍餐點。
-import { r1 } from "./core.js?v=26";
-import { FOODS } from "./foods.js?v=26";
-import { byId, dayData, db, save } from "./store.js?v=26";
-import { sync } from "./sync.js?v=26";
-import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=26";
+import { r1 } from "./core.js?v=27";
+import { FOODS } from "./foods.js?v=27";
+import { byId, dayData, db, save } from "./store.js?v=27";
+import { sync } from "./sync.js?v=27";
+import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=27";
 
 const scan = $("#scan"), video = $("#cam"), scanMsg = $("#scan-msg"), shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
 const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", busy: "AI 目前忙線，過一會再拍一次", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
-const AI_FIELDS = [["kcal", "大卡"], ["p", "蛋白質 g"], ["na", "鈉 mg"], ["caf", "咖啡因 mg"]];
+const AI_FIELDS = [["kcal", "大卡"], ["p", "蛋白質 g"], ["c", "碳水 g"], ["f", "脂肪 g"], ["na", "鈉 mg"], ["caf", "咖啡因 mg"]];
 let found = null, pending = "", pendingName = ""; // pending：掃到但還沒有資料的條碼，下一張照片跟它綁在一起
 let reader = null, looking = false;
 const stopCam = () => { reader && reader.reset(); reader = null; scan.hidden = true; };
@@ -114,7 +114,7 @@ function store(eat) {
     if (!el("use").checked) return;
     const num = k => Math.max(0, parseFloat(el(k).value) || 0), id = `own:${Date.now()}-${n++}`;
     db.custom[id] = byId[id] = { id, cat: "out", own: true, src: found.kind === "label" || found.kind === "hand" ? "label" : "est", unit: it.unit || "份",
-      name: el("name").value.trim() || it.name || "未命名食品", kcal: num("kcal"), p: num("p"), f: it.f || 0, c: it.c || 0, na: num("na"), caf: num("caf") };
+      name: el("name").value.trim() || it.name || "未命名食品", kcal: num("kcal"), p: num("p"), f: num("f"), c: num("c"), na: num("na"), caf: num("caf") };
     if (eat) dayData().items[id] = 1;
     if (found.code && !db.barcodes[found.code]) db.barcodes[found.code] = id; // 同一個條碼下次直接加
   });

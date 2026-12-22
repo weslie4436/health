@@ -1,10 +1,10 @@
 // Garmin 手錶：連接、定時更新、歷史補齊、各頁要用的畫面片段。
 // 金鑰跟紀錄放在一起（加密同步）；手錶資料只快取在這台裝置，不進雲端，需要時再向 Garmin 要。
-import { addDays, avg, gap, r1 } from "./core.js?v=26";
-import { db, dayData, save, state, todayIso } from "./store.js?v=26";
-import { sync } from "./sync.js?v=26";
-import { $, digits, esc, refreshView, render, sfx, toast, view } from "./ui.js?v=26";
-import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=26";
+import { addDays, avg, gap, r1 } from "./core.js?v=27";
+import { db, dayData, save, state, todayIso } from "./store.js?v=27";
+import { sync } from "./sync.js?v=27";
+import { esc, num, refreshView, render, sfx, toast, view } from "./ui.js?v=27";
+import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=27";
 
 const TOKEN = "health.watch.token", CACHE = "health.watch";
 const EVERY = 5 * 60e3, HOLD = 30 * 60e3, PACE = 3000; // 更新間隔、被擋後停多久、補歷史時每筆間隔
@@ -100,7 +100,7 @@ const silent = () => { const s = lastSeen(); return s && s.n > 1 ? `手錶 ${s.n
 export const nights = () => c.sleep; // { 起床日: { h, from, to, score } }
 const hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const nf = n => Math.round(n).toLocaleString("en-US");
-const cell = (name, v, sub = "") => `<div><small>${name}</small>${digits(v ?? "–", 2)}<span class="sr">${v ?? "沒有資料"}</span><small>${sub}</small></div>`;
+const cell = (name, v, sub = "") => `<div><small>${name}</small>${v == null ? `<b class="n-s">–</b>` : num("w" + name, v, "n-s")}<small>${sub}</small></div>`;
 
 export function watchToday(day) {
   if (!key()) return "";
@@ -136,7 +136,7 @@ function line(id, pts, x) {
 function trendRow([id, name, unit, of, dp]) {
   const pts = series(of, todayIso(), span, addDays), vals = pts.filter(p => p.v != null).map(p => p.v);
   if (!vals.length) return "";
-  const base = `<b class="num">${fmt(avg(vals), dp)}</b> ${unit}<small>平均・${fmt(Math.min(...vals), dp)}–${fmt(Math.max(...vals), dp)}</small>`;
+  const base = `<b>${fmt(avg(vals), dp)}</b> ${unit}<small>平均・${fmt(Math.min(...vals), dp)}–${fmt(Math.max(...vals), dp)}</small>`;
   return `<div class="trend"><div class="th"><span>${name}</span><span class="read" data-dp="${dp}" data-unit="${unit}">${base}</span></div>${line(id, pts, (p, i) => 3 + (i / Math.max(1, pts.length - 1)) * 294)}</div>`;
 }
 function heartRow() {
@@ -144,7 +144,7 @@ function heartRow() {
   const start = new Date(todayIso() + "T00:00").getTime(), pts = [];
   c.heart.forEach(([t, v], i) => { if (i && t - c.heart[i - 1][0] > 15 * 60e3) pts.push({ t: t - 1, v: null }); pts.push({ t, v, d: hm(t) }); });
   const v = c.heart.map(h => h[1]);
-  return `<div class="trend"><div class="th"><span>今天心率</span><span class="read" data-dp="0" data-unit="下／分"><b class="num">${v[v.length - 1]}</b> 下／分<small>今天 ${Math.min(...v)}–${Math.max(...v)}</small></span></div>${line("heart", pts, p => 3 + ((p.t - start) / 864e5) * 294)}<div class="ax"><span>0 時</span><span>12 時</span><span>24 時</span></div></div>`;
+  return `<div class="trend"><div class="th"><span>今天心率</span><span class="read" data-dp="0" data-unit="下／分"><b>${v[v.length - 1]}</b> 下／分<small>今天 ${Math.min(...v)}–${Math.max(...v)}</small></span></div>${line("heart", pts, p => 3 + ((p.t - start) / 864e5) * 294)}<div class="ax"><span>0 時</span><span>12 時</span><span>24 時</span></div></div>`;
 }
 function table() {
   const cols = METRICS.map(m => [m, series(m[3], todayIso(), span, addDays)]).filter(([, p]) => p.some(x => x.v != null));
@@ -159,7 +159,7 @@ export function watchBody() {
       <p class="src">金鑰會跟你的紀錄一起加密保存，只用來讀取，不會改動 Garmin 上的資料</p></form>`;
   const rows = heartRow() + METRICS.map(trendRow).join("");
   return `<h2>手錶趨勢</h2><div class="spans" role="group" aria-label="期間">${[[7, "7 天"], [30, "30 天"], [364, "一年"]].map(([n, t]) => `<button data-watch="span" data-n="${n}" aria-pressed="${n === span}" class="${n === span ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${rows || `<p class="empty">${busy || filling ? "讀取中…" : esc(c.error) || (silent() ? silent() + "。用 Garmin App 同步後會自動補上；按「一年」看之前的" : "這段時間沒有手錶資料")}</p>`}${table()}
+    ${rows ? `<div class="trends">${rows}</div>` : `<p class="empty">${busy || filling ? "讀取中…" : esc(c.error) || (silent() ? silent() + "。用 Garmin App 同步後會自動補上；按「一年」看之前的" : "這段時間沒有手錶資料")}</p>`}${table()}
     <p class="src">${filling || (rows && c.error ? esc(c.error) : `${span > 60 ? "每點是 7 天平均。" : ""}手指在線上滑動可看數值`)}　<button data-watch="off">中斷 Garmin</button></p>`;
 }
 
@@ -167,8 +167,8 @@ const MOVE = { BENCH_PRESS: "臥推", SHOULDER_PRESS: "肩推", ROW: "划船", P
   CRUNCH: "捲腹", SIT_UP: "仰臥起坐", PLANK: "棒式", CORE: "核心", CURL: "彎舉", TRICEPS_EXTENSION: "三頭伸展", LATERAL_RAISE: "側平舉", FLYE: "飛鳥", PUSH_UP: "伏地挺身", SHRUG: "聳肩", CARDIO: "有氧", UNKNOWN: "未辨識動作" };
 export function watchActs() {
   if (!key() || !c.acts.length) return "";
-  return `<h2>手錶記到的運動・近 7 天</h2><ul class="rows">${c.acts.map(a => `<li style="padding-left:14px"><div class="what"><b>${esc(a.name)}</b><small>${md(a.d)} ${a.t || ""}・${a.min} 分${a.hr ? `・平均心率 ${a.hr}` : ""}</small>
-    ${a.sets.map(s => `<small>${esc(MOVE[s.n] || s.n.toLowerCase().replace(/_/g, " ") || "未辨識動作")}：${s.sets} 組、共 ${s.reps} 下${s.kg ? `、最重 ${s.kg} kg` : ""}</small>`).join("")}</div><div class="gain num" style="width:auto">${a.kcal} 大卡</div></li>`).join("")}</ul>`;
+  return `<h2>手錶記到的運動・近 7 天</h2><ul class="rows">${c.acts.map(a => `<li><div class="what"><b>${esc(a.name)}</b><small>${md(a.d)} ${a.t || ""}・${a.min} 分${a.hr ? `・平均心率 ${a.hr}` : ""}</small>
+    ${a.sets.map(s => `<small>${esc(MOVE[s.n] || s.n.toLowerCase().replace(/_/g, " ") || "未辨識動作")}：${s.sets} 組、共 ${s.reps} 下${s.kg ? `、最重 ${s.kg} kg` : ""}</small>`).join("")}</div><div class="gain">${a.kcal} 大卡</div></li>`).join("")}</ul>`;
 }
 
 // ---------- 操作 ----------
@@ -194,7 +194,7 @@ function scrub(e) {
   const r = p.getBoundingClientRect(), at = (e.clientX - r.left) / r.width;
   const best = plots[p.dataset.plot].filter(q => q.v != null).reduce((a, b) => (Math.abs(b.x - at) < Math.abs(a.x - at) ? b : a));
   const out = p.parentNode.querySelector(".read"), mark = p.querySelector("i");
-  out.innerHTML = `<b class="num">${fmt(best.v, +out.dataset.dp)}</b> ${out.dataset.unit}<small>${best.t ? best.d : md(best.d) + (span > 60 ? " 起一週" : "")}</small>`;
+  out.innerHTML = `<b>${fmt(best.v, +out.dataset.dp)}</b> ${out.dataset.unit}<small>${best.t ? best.d : md(best.d) + (span > 60 ? " 起一週" : "")}</small>`;
   mark.hidden = false; mark.style.left = best.x * 100 + "%";
 }
 view.addEventListener("pointermove", scrub); view.addEventListener("pointerdown", scrub);

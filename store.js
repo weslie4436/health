@@ -1,9 +1,9 @@
 // 這台裝置上的紀錄：讀、寫、目前在看哪一天。
-import { iso } from "./core.js?v=26";
-import { FOODS } from "./foods.js?v=26";
+import { iso } from "./core.js?v=27";
+import { FOODS } from "./foods.js?v=27";
 
 const KEY = "health.v1";
-const blank = () => ({ days: {}, body: [], lifts: {}, custom: {}, liftNames: [], barcodes: {} });
+const blank = () => ({ days: {}, body: [], lifts: {}, custom: {}, liftNames: [], barcodes: {}, plans: {} });
 const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 
 export const db = Object.assign(blank(), load());

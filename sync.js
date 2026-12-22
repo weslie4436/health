@@ -1,7 +1,7 @@
 // 雲端同步：資料在這台裝置上用鑰匙加密（AES-GCM）後才上傳，雲端只存亂碼。
 // 鑰匙放在網址的 # 後面（瀏覽器不會把這段送給任何伺服器）與這台的 localStorage。
 // 這台另外留一份「上次同步的內容」（BASE）：跟現在的不同就是有未上傳的變動，合併時也靠它分辨新增與刪除。
-import { mergeDb, same } from "./core.js?v=26";
+import { mergeDb, same } from "./core.js?v=27";
 
 const ORIGIN = "https://health-sync.piggybank-vault.workers.dev";
 const K = "health.key", M = "health.sync", BASE = "health.base";

@@ -1,17 +1,17 @@
 // 進入點：載入各頁、分頁切換、雲端同步狀態。
-import "./today.js?v=26";
-import "./body.js?v=26";
-import "./lift.js?v=26";
-import { db, onSave, replaceDb, state } from "./store.js?v=26";
-import { sync } from "./sync.js?v=26";
-import { $, refreshView, render, sfx, toast } from "./ui.js?v=26";
-import { refreshWatch, startWatch } from "./watch.js?v=26";
+import "./today.js?v=27";
+import "./body.js?v=27";
+import "./lift.js?v=27";
+import { db, onSave, replaceDb, state } from "./store.js?v=27";
+import { sync } from "./sync.js?v=27";
+import { $, refreshView, render, sfx, toast } from "./ui.js?v=27";
+import { refreshWatch, startWatch } from "./watch.js?v=27";
 
 document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]"); if (!b) return;
   state.tab = b.dataset.tab; sfx.tab();
   document.querySelectorAll(".tabs button").forEach(x => x.classList.toggle("on", x === b));
-  render(); scrollTo(0, 0);
+  scrollTo(0, 0); render("tab"); $("#mini").classList.remove("show");
 });
 
 const cloud = $("#cloud");

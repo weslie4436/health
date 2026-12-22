@@ -1,15 +1,15 @@
 // 搜尋抽屜：常吃外食、自己存過的、衛福部食品資料庫，或手動輸入一筆。
-import { r0 } from "./core.js?v=26";
-import { FOODS } from "./foods.js?v=26";
-import { byId, dayData, db, save } from "./store.js?v=26";
-import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=26";
+import { r0 } from "./core.js?v=27";
+import { FOODS } from "./foods.js?v=27";
+import { byId, dayData, db, save } from "./store.js?v=27";
+import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=27";
 
 const sheet = $("#sheet"), q = $("#q"), results = $("#results");
 // 衛福部食品營養成分資料庫：第一次開搜尋才載入（約 500 KB）
 let gov = null;
 async function loadGov() {
   if (gov) return;
-  try { await loadScript("tfnd.js?v=26"); } catch { return toast("食品資料庫載入失敗"); }
+  try { await loadScript("tfnd.js?v=27"); } catch { return toast("食品資料庫載入失敗"); }
   gov = window.TFND.foods.map(g => ({
     id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
     name: g.n + (g.st && g.st.split(",")[0].length <= 6 ? `（${g.st.split(",")[0]}）` : ""), key: (g.n + " " + g.al).toLowerCase(),
@@ -25,7 +25,7 @@ function li(f) {
   const tag = f.src === "est" ? `<span class="est">估</span>` : "";
   const sub = f.per100 ? `衛福部・${esc(f.note)}・每 100 g・${r0(f.kcal)} 大卡・鈉 ${r0(f.na)} mg`
     : `${esc(f.unit)}・${r0(f.kcal)} 大卡・鈉 ${r0(f.na)} mg`;
-  return `<li data-id="${f.id}"><div class="what"><b>${esc(f.name)}</b>${tag}<small>${sub}</small></div><div class="gain num">${r0(f.p)} g</div></li>`;
+  return `<li data-id="${f.id}"><div class="what"><b>${esc(f.name)}</b>${tag}<small>${sub}</small></div><div class="pcf">${["p", "c", "f"].map((k, i) => `<span class="${k}"><span class="sr">${["蛋白質", "碳水", "脂肪"][i]}</span>${r0(f[k] || 0)}</span>`).join("")}</div></li>`;
 }
 function fill() {
   const k = q.value.trim().toLowerCase();
@@ -58,10 +58,10 @@ results.addEventListener("click", e => {
 
 $("#own").addEventListener("submit", e => {
   e.preventDefault();
-  const f = e.target, name = f.elements.name.value.trim(), kcal = parseFloat(f.elements.kcal.value), p = parseFloat(f.elements.p.value);
+  const f = e.target, name = f.elements.name.value.trim(), kcal = parseFloat(f.elements.kcal.value), p = parseFloat(f.elements.p.value), n = k => Math.max(0, parseFloat(f.elements[k].value) || 0);
   if (!name || !(kcal >= 0) || !(p >= 0)) return toast("請輸入名稱、大卡和蛋白質");
   const id = "own:" + Date.now();
-  db.custom[id] = byId[id] = { id, cat: "out", own: true, src: "est", unit: "份", name, kcal, p, f: 0, c: 0, na: 0 };
+  db.custom[id] = byId[id] = { id, cat: "out", own: true, src: "est", unit: "份", name, kcal, p, f: n("f"), c: n("c"), na: 0 };
   dayData().items[id] = 1;
   f.reset(); save(); closeSheet(); render(); sfx.ok(); toast(`已加入 ${name}`);
 });
