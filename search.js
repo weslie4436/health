@@ -1,15 +1,15 @@
 // 搜尋抽屜：常吃外食、自己存過的、衛福部食品資料庫，或手動輸入一筆。
-import { r0 } from "./core.js?v=31";
-import { FOODS } from "./foods.js?v=31";
-import { byId, dayData, db, save } from "./store.js?v=31";
-import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=31";
+import { r0 } from "./core.js?v=32";
+import { FOODS } from "./foods.js?v=32";
+import { byId, dayData, db, save } from "./store.js?v=32";
+import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=32";
 
 const sheet = $("#sheet"), q = $("#q"), results = $("#results");
 // 衛福部食品營養成分資料庫：第一次開搜尋才載入（約 500 KB）
 let gov = null;
 async function loadGov() {
   if (gov) return;
-  try { await loadScript("tfnd.js?v=31"); } catch { return toast("食品資料庫載入失敗"); }
+  try { await loadScript("tfnd.js?v=32"); } catch { return toast("食品資料庫載入失敗"); }
   gov = window.TFND.foods.map(g => ({
     id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
     name: g.n + (g.st && g.st.split(",")[0].length <= 6 ? `（${g.st.split(",")[0]}）` : ""), key: (g.n + " " + g.al).toLowerCase(),

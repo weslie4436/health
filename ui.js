@@ -1,6 +1,6 @@
 // 畫面共用零件：會滾動的數字、換頁動態、音效、提示。
-import { stir } from "./sea.js?v=31";
-import { state } from "./store.js?v=31";
+import { stir } from "./sea.js?v=32";
+import { state } from "./store.js?v=32";
 
 export const $ = s => document.querySelector(s);
 export const view = $("#view");
@@ -12,6 +12,15 @@ export const loadScript = src => (loaded[src] ||= new Promise((ok, no) => {
   sc.onerror = () => { delete loaded[src]; no(new Error("load " + src)); };
   document.head.appendChild(sc);
 }));
+// iPhone 的鍵盤不會縮小版面，只會蓋住下半部：量它多高（--kb）讓抽屜往上讓，正在填的那格捲到看得見的地方
+const vv = window.visualViewport, html = document.documentElement;
+let kb = 0;
+if (vv) vv.addEventListener("resize", () => {
+  const h = Math.round(innerHeight - vv.height * vv.scale), up = h > (kb ? 40 : 100) ? h : 0; // 開與關的門檻不同，才不會來回跳
+  if (Math.abs(up - kb) < 8) return;
+  kb = up; html.style.setProperty("--kb", kb + "px"); html.classList.toggle("kb-up", !!kb);
+  const el = document.activeElement; if (kb && el && el.closest(".sheet")) el.scrollIntoView({ block: "nearest" });
+});
 // 各頁把自己的畫法登記在這裡，任何地方都能叫 render()
 export const pages = {};
 export const render = how => { pages[state.tab](); animate(how); };

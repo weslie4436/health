@@ -1,6 +1,6 @@
 // 這台裝置上的紀錄：讀、寫、目前在看哪一天。
-import { iso } from "./core.js?v=31";
-import { FOODS } from "./foods.js?v=31";
+import { iso } from "./core.js?v=32";
+import { FOODS } from "./foods.js?v=32";
 
 const KEY = "health.v1";
 const blank = () => ({ days: {}, body: [], lifts: {}, custom: {}, liftNames: [], barcodes: {}, plans: {} });

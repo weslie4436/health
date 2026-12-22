@@ -1,14 +1,15 @@
 // 拍一下：同一個相機認條碼、拍標示、拍餐點。
-import { r1 } from "./core.js?v=31";
-import { FOODS } from "./foods.js?v=31";
-import { byId, dayData, db, save } from "./store.js?v=31";
-import { sync } from "./sync.js?v=31";
-import { $, esc, loadScript, render, sfx, toast } from "./ui.js?v=31";
+import { r0, r1 } from "./core.js?v=32";
+import { FOODS } from "./foods.js?v=32";
+import { byId, dayData, db, save, state, todayIso } from "./store.js?v=32";
+import { sync } from "./sync.js?v=32";
+import { $, esc, jumpNum, loadScript, num, render, setNum, sfx, toast } from "./ui.js?v=32";
 
 const scan = $("#scan"), video = $("#cam"), scanMsg = $("#scan-msg"), shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
 const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", busy: "AI 目前忙線，過一會再拍一次", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
 const AI_FIELDS = [["kcal", "大卡"], ["p", "蛋白質 g"], ["c", "碳水 g"], ["f", "脂肪 g"], ["na", "鈉 mg"], ["caf", "咖啡因 mg"]];
-let found = null, pending = "", pendingName = ""; // pending：掃到但還沒有資料的條碼，下一張照片跟它綁在一起
+const KEYS = AI_FIELDS.map(x => x[0]), SUM = [["p", "蛋白質"], ["c", "碳水"], ["f", "脂肪"]];
+let found = null, pending = "", pendingName = "", photo = ""; // pending：掃到但還沒有資料的條碼，下一張照片跟它綁在一起；photo：剛送去分析的那張
 let reader = null, looking = false;
 const stopCam = () => { reader && reader.reset(); reader = null; scan.hidden = true; };
 const closeCam = () => { stopCam(); pending = pendingName = ""; };
@@ -75,12 +76,16 @@ function toJpeg(src, w, h) {
 }
 async function analyse(image) {
   const code = pending, name = pendingName;
-  stopCam(); ai.hidden = false; found = null; aiBody.innerHTML = `<p class="empty">分析中…</p>`;
+  photo = image; stopCam(); ai.hidden = false; found = null; aiBody.innerHTML = `<p class="empty">分析中…</p>`;
   try {
     const out = await sync.relay("/estimate", { mime: "image/jpeg", image });
     if (code && name && out.kind === "label" && out.items.length === 1) out.items[0].name = name;
+    if (photo !== image || ai.hidden) return; // 等的時候關掉或換了一張
     found = { ...out, code }; showFound(); sfx.ok();
-  } catch (e) { sfx.no(); aiBody.innerHTML = `<p class="empty">${AI_ERR[e.message] || "分析失敗，請再試一次"}</p><button class="primary" data-ai="retry">再拍一次</button>`; }
+  } catch (e) {
+    if (photo !== image || ai.hidden) return;
+    sfx.no(); aiBody.innerHTML = `<p class="empty">${AI_ERR[e.message] || "分析失敗，請再試一次"}</p><button class="primary" data-ai="again">同一張再試</button><button class="ghost" data-ai="retry">重拍</button>`;
+  }
 }
 const needSync = () => (sync.on ? false : (toast("要先開啟雲端同步（頁面最下面）"), true));
 $("#snap").addEventListener("click", () => {
@@ -98,13 +103,54 @@ shot.addEventListener("change", async () => {
   finally { URL.revokeObjectURL(url); }
 });
 
+const addBtns = () => `<div class="foot"><button class="ghost" data-ai="keep">只存起來</button><button class="primary" data-ai="add">加入${state.day === todayIso() ? "今天" : ` ${+state.day.slice(5, 7)}/${+state.day.slice(8)}`}</button></div>`;
+// 餐點：整份記成一項。每樣只改公克數，大卡與營養照比例跟著變
+function showMeal() {
+  aiBody.innerHTML = `<input name="name" value="${esc(found.title || found.items[0].name)}" aria-label="名稱">
+    <div class="meal-sum"><p class="meal"><span>約 ${num("ai-kcal", 0, "n-l")} 大卡</span>${found.pct ? `<small id="ai-range"></small>` : ""}</p>
+    ${found.pct > 30 ? `<p class="warn">這張不太有把握，請對一下公克數</p>` : ""}
+    <p class="meal-pcf">${SUM.map(([k, n]) => `<span>${n} ${num("ai-" + k, 0)} g</span>`).join("")}</p></div>
+    <ul class="parts"><li class="cap" aria-hidden="true"><span>公克</span><span>大卡</span></li>${found.items.map((it, i) => `<li data-i="${i}">
+      <label><input type="checkbox" name="use" checked><span>${esc(it.name)}${it.note ? `<small>${esc(it.note)}</small>` : ""}</span></label>
+      <input name="g" inputmode="numeric" value="${it.g}" aria-label="${esc(it.name)}，公克"><b></b></li>`).join("")}</ul>
+    ${addBtns()}`;
+  tally(jumpNum);
+}
+function tally(show = setNum) {
+  const sum = Object.fromEntries(KEYS.map(k => [k, 0])), parts = [];
+  aiBody.querySelectorAll(".parts [data-i]").forEach(li => {
+    const it = found.items[+li.dataset.i], g = Math.max(0, parseFloat(li.querySelector('[name="g"]').value) || 0), on = li.querySelector('[name="use"]').checked;
+    li.classList.toggle("off", !on); li.querySelector("b").textContent = r0(it.kcal * g / it.g);
+    if (!on || !g) return;
+    for (const k of KEYS) sum[k] += (it[k] || 0) * g / it.g;
+    parts.push(`${it.name} ${r0(g)} g`);
+  });
+  for (const k of ["kcal", "p", "c", "f"]) show(aiBody.querySelector(`[data-num="ai-${k}"]`), r0(sum[k]));
+  if (found.pct) $("#ai-range").textContent = [-1, 1].map(s => r0(sum.kcal * (1 + s * found.pct / 100) / 10) * 10).join("–") + " 之間";
+  return { sum, parts };
+}
+aiBody.addEventListener("input", e => { if (found && e.target.closest(".parts")) tally(); });
+function storeMeal(eat) {
+  const { sum, parts } = tally(), name = aiBody.querySelector('[name="name"]').value.trim() || "未命名餐點";
+  if (!parts.length) return toast("沒有勾選任何一樣");
+  put({ id: `own:${Date.now()}`, src: "est", unit: "份", name, parts: parts.join("、"), ...Object.fromEntries(KEYS.map(k => [k, "pcf".includes(k) ? r1(sum[k]) : r0(sum[k])])) }, eat);
+  finish(eat ? `已加入 ${name}` : "已存到我的常吃");
+}
+function put(f, eat) {
+  db.custom[f.id] = byId[f.id] = { cat: "out", own: true, ...f };
+  if (eat) dayData().items[f.id] = 1;
+  if (found.code && !db.barcodes[found.code]) db.barcodes[found.code] = f.id; // 同一個條碼下次直接加
+}
+const finish = say => { found = null; pending = pendingName = photo = ""; save(); ai.hidden = true; render(); sfx.ok(); toast(say); };
+
 function showFound() {
+  if (found.kind === "meal" && found.items.length && found.items.every(it => it.g > 0)) return showMeal();
   const from = found.kind === "label" ? "抄自標示，每份 " : found.kind === "off" ? "公開資料庫，請對一下包裝・" : found.kind === "hand" ? "照包裝填，" : "AI 估計，";
   aiBody.innerHTML = found.items.length ? found.items.map((it, i) => `<fieldset data-i="${i}">
       <label class="pick"><input type="checkbox" name="use" checked><input name="name" value="${esc(it.name)}" aria-label="名稱"></label>
       <small>${from}${esc(it.unit)}${it.note ? "・" + esc(it.note) : ""}</small>
       <div class="nums">${AI_FIELDS.map(([k, n]) => `<label>${n}<input name="${k}" inputmode="decimal" value="${r1(it[k] || 0)}"></label>`).join("")}</div>
-    </fieldset>`).join("") + `<button class="primary" data-ai="add">加入今天</button><button class="ghost" data-ai="keep">只存起來</button>`
+    </fieldset>`).join("") + addBtns()
     : `<p class="empty">照片裡認不出食物或營養標示</p><button class="primary" data-ai="retry">再拍一次</button>`;
 }
 function store(eat) {
@@ -112,20 +158,18 @@ function store(eat) {
   aiBody.querySelectorAll("fieldset").forEach(fs => {
     const el = k => fs.querySelector(`[name="${k}"]`), it = found.items[+fs.dataset.i];
     if (!el("use").checked) return;
-    const num = k => Math.max(0, parseFloat(el(k).value) || 0), id = `own:${Date.now()}-${n++}`;
-    db.custom[id] = byId[id] = { id, cat: "out", own: true, src: found.kind === "label" || found.kind === "hand" ? "label" : "est", unit: it.unit || "份",
-      name: el("name").value.trim() || it.name || "未命名食品", kcal: num("kcal"), p: num("p"), f: num("f"), c: num("c"), na: num("na"), caf: num("caf") };
-    if (eat) dayData().items[id] = 1;
-    if (found.code && !db.barcodes[found.code]) db.barcodes[found.code] = id; // 同一個條碼下次直接加
+    put({ id: `own:${Date.now()}-${n++}`, src: found.kind === "label" || found.kind === "hand" ? "label" : "est", unit: it.unit || "份",
+      name: el("name").value.trim() || it.name || "未命名食品", ...Object.fromEntries(KEYS.map(k => [k, Math.max(0, parseFloat(el(k).value) || 0)])) }, eat);
   });
   if (!n) return toast("沒有勾選任何品項");
-  found = null; pending = pendingName = ""; save(); ai.hidden = true; render(); sfx.ok(); toast(eat ? `已加入 ${n} 項` : `已存到我的常吃`);
+  finish(eat ? `已加入 ${n} 項` : "已存到我的常吃");
 }
 ai.addEventListener("click", e => {
   const act = e.target.dataset.ai;
-  if (e.target === ai || e.target.id === "ai-close") return (pending = pendingName = "", ai.hidden = true);
+  if (e.target === ai || e.target.id === "ai-close") return (pending = pendingName = photo = "", ai.hidden = true);
+  if (act === "again") return analyse(photo);
   if (act === "retry") { const code = pending || (found && found.code) || "", name = pendingName; ai.hidden = true; openCamera(); pending = code; pendingName = name; if (code) paintScan("翻到營養標示，按快門"); return; }
-  if ((act === "add" || act === "keep") && found) store(act === "add");
+  if ((act === "add" || act === "keep") && found) (aiBody.querySelector(".parts") ? storeMeal : store)(act === "add");
 });
 scan.addEventListener("click", e => { if (e.target === scan || e.target.id === "scan-close") closeCam(); });
 $("#scan-link select").addEventListener("change", e => { // 掃到的條碼就是清單裡已有的品項

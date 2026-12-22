@@ -4,13 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon-180.png?v=32">
+<link rel="icon" type="image/png" href="icon-512.png?v=32">
 <meta name="theme-color" content="#227461">
 <title>Health</title>
 <script>
 // 版本自我檢查：主畫面捷徑和瀏覽器會留著舊的 index.html，?v= 只管得到 css／js。
 // 每次開啟、每次切回前景都問一次 version.json（不走快取）；伺服器比較新就帶著新版號重新載入。
 (function () {
-  var APP_V = 31;
+  var APP_V = 32;
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!(j.v > APP_V)) return;
@@ -23,14 +25,14 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=31">
+<link rel="stylesheet" href="app.css?v=32">
 </head>
 <body>
 <canvas id="sea" aria-hidden="true"></canvas>
 <div id="mini" class="mini" aria-hidden="true"></div>
 <main id="view"></main>
 
-<footer class="ver">v31<span id="cloud"></span></footer>
+<footer class="ver">v32<span id="cloud"></span></footer>
 
 <nav class="tabs" aria-label="主選單">
   <button data-tab="today" class="on">今日</button>
@@ -90,6 +92,6 @@
     <div id="ai-body"></div>
   </div>
 </div>
-<script type="module" src="app.js?v=31"></script>
+<script type="module" src="app.js?v=32"></script>
 </body>
 </html>
