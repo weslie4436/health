@@ -90,5 +90,14 @@
       clearTimeout(timer); timer = setTimeout(() => run(push), 1200);
     },
     now() { return run(pull); },
+    // 拍照估算：照片交給自己的雲端服務轉給 AI（照片不儲存）。要先開啟雲端同步。
+    async estimate(mime, image) {
+      if (!key) throw new Error("no_sync");
+      await run(meta().dirty ? push : pull);
+      const r = await fetch(url() + "/estimate", { method: "POST", headers: { "Content-Type": "application/json", "X-Write": ids.w }, body: JSON.stringify({ mime, image }) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || "http " + r.status);
+      return out;
+    },
   };
 })();

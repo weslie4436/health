@@ -200,3 +200,15 @@ label.chip input { flex: 1; text-align: center; }
 @media (prefers-reduced-motion: reduce) {
   .backdrop, .backdrop::after, .cells i, .sheet-card { animation: none !important; }
 }
+
+/* ---- 拍照估算結果 ---- */
+#ai .sheet-head { justify-content: space-between; align-items: center; }
+#ai-body { overflow-y: auto; }
+#ai-body fieldset { border: 1px solid var(--line); background: var(--fill); margin: 0 0 8px; padding: 10px; min-width: 0; }
+#ai-body input:not([type=checkbox]) { width: 100%; min-width: 0; height: 40px; border: 1px solid var(--line); padding: 0 8px; background: rgba(0,0,0,.35); border-radius: 0; font-size: 16px; }
+#ai-body .pick { display: flex; align-items: center; gap: 10px; }
+#ai-body .pick input[type=checkbox] { width: 22px; height: 22px; flex: none; accent-color: var(--holo); }
+#ai-body small { display: block; color: var(--holo-2); font-size: 12px; margin: 6px 0; }
+#ai-body .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+#ai-body .nums label { font-size: 11px; color: var(--holo-2); min-width: 0; }
+#ai-body .primary { width: 100%; }

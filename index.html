@@ -10,7 +10,7 @@
 // 版本自我檢查：主畫面捷徑和瀏覽器會留著舊的 index.html，?v= 只管得到 css／js。
 // 每次開啟、每次切回前景都問一次 version.json（不走快取）；伺服器比較新就帶著新版號重新載入。
 (function () {
-  var APP_V = 18;
+  var APP_V = 19;
   function check() {
     fetch("version.json?t=" + Date.now(), { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (j) {
       if (!(j.v > APP_V)) return;
@@ -23,13 +23,13 @@
   document.addEventListener("visibilitychange", function () { if (!document.hidden) check(); });
 })();
 </script>
-<link rel="stylesheet" href="app.css?v=18">
+<link rel="stylesheet" href="app.css?v=19">
 </head>
 <body>
 <div class="backdrop" aria-hidden="true"></div>
 <main id="view"></main>
 
-<footer class="ver">v18<span id="cloud"></span></footer>
+<footer class="ver">v19<span id="cloud"></span></footer>
 
 <nav class="tabs" aria-label="主選單">
   <button data-tab="today" class="on">今日</button>
@@ -60,8 +60,15 @@
 
 <div id="toast" class="toast" hidden></div>
 
-<script src="foods.js?v=18"></script>
-<script src="sync.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<input id="shot" type="file" accept="image/*" hidden>
+<div id="ai" class="sheet" hidden>
+  <div class="sheet-card">
+    <div class="sheet-head"><b>拍照估算</b><button id="ai-close" class="ghost">關閉</button></div>
+    <div id="ai-body"></div>
+  </div>
+</div>
+<script src="foods.js?v=19"></script>
+<script src="sync.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>

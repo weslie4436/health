@@ -169,7 +169,7 @@
   function row(f) {
     const q = dayData().items[f.id] || 0;
     const tag = f.src === "est" ? `<span class="est">估</span>` : "";
-    const sub = f.caf ? `${f.unit}・咖啡因 ${f.caf} mg` : `${f.per100 ? "每 100 g" : f.unit}・${r0(f.kcal)} 大卡`;
+    const sub = f.caf && !f.p ? `${f.unit}・咖啡因 ${f.caf} mg` : `${f.per100 ? "每 100 g" : f.unit}・${r0(f.kcal)} 大卡`;
     const qty = f.per100 ? `${r0(q * 100)} g` : q;
     const gain = f.caf && !f.p ? `${r0(f.caf * (q || 1))} mg` : `${r0(f.p * (q || defOf(f)))} g`;
     return `<li class="${q ? "done" : ""}" data-id="${f.id}">
@@ -218,7 +218,7 @@
       <div class="adds">
         <button data-act="search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>搜尋<small>外食與資料庫</small></button>
         <button data-act="scan"><svg viewBox="0 0 24 24"><path d="M4 8V5h3M20 8V5h-3M4 16v3h3M20 16v3h-3M8 9v6M11 9v6M14 9v6M17 9v6"/></svg>掃條碼<small>尚未接上</small></button>
-        <button data-act="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照估算<small>尚未接上</small></button>
+        <button data-act="photo"><svg viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>拍照估算<small>餐點或營養標示</small></button>
       </div>`;
   }
 
@@ -323,7 +323,8 @@
     if (act === "prev") return shiftDay(-1);
     if (act === "next") return shiftDay(1);
     if (act === "search") return openSheet();
-    if (act === "scan" || act === "photo") return toast("這個功能還沒接上");
+    if (act === "scan") return toast("掃條碼還沒接上");
+    if (act === "photo") return SYNC.on ? shot.click() : toast("要先開啟雲端同步");
     const dd = dayData();
     if (act === "lift" || act === "cardio") {
       (dd.act ||= {})[act] = !dd.act[act];
@@ -383,7 +384,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=18";
+    sc.src = "tfnd.js?v=19";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
@@ -442,6 +443,54 @@
     db.custom[id] = byId[id] = { id, cat: "out", own: true, src: "est", unit: "份", name, kcal, p, f: 0, c: 0, na: 0 };
     dayData().items[id] = 1;
     f.reset(); save(); closeSheet(); render(); sfx.ok(); toast(`已加入 ${name}`);
+  });
+
+  // ---------- 拍照估算 ----------
+  const shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
+  const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
+  // 長邊縮到 1280，上傳快、也夠讀標示
+  async function shrink(file) {
+    const url = URL.createObjectURL(file), img = new Image();
+    try {
+      img.src = url; await img.decode();
+      const k = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+      return c.toDataURL("image/jpeg", 0.82).split(",")[1];
+    } finally { URL.revokeObjectURL(url); }
+  }
+  const AI_FIELDS = [["kcal", "大卡"], ["p", "蛋白質 g"], ["na", "鈉 mg"], ["caf", "咖啡因 mg"]];
+  let found = null;
+  function showFound() {
+    const label = found.kind === "label";
+    aiBody.innerHTML = found.items.length ? found.items.map((it, i) => `<fieldset data-i="${i}">
+        <label class="pick"><input type="checkbox" name="use" checked><input name="name" value="${esc(it.name)}" aria-label="名稱"></label>
+        <small>${label ? "抄自標示，每份 " : "AI 估計，"}${esc(it.unit)}${it.note ? "・" + esc(it.note) : ""}</small>
+        <div class="nums">${AI_FIELDS.map(([k, n]) => `<label>${n}<input name="${k}" inputmode="decimal" value="${r1(it[k] || 0)}"></label>`).join("")}</div>
+      </fieldset>`).join("") + `<button class="primary" data-ai="add">加入今天</button>`
+      : `<p class="empty">照片裡認不出食物或營養標示</p>`;
+  }
+  shot.addEventListener("change", async () => {
+    const file = shot.files[0]; shot.value = "";
+    if (!file) return;
+    ai.hidden = false; found = null; aiBody.innerHTML = `<p class="empty">分析中…</p>`;
+    try { found = await SYNC.estimate("image/jpeg", await shrink(file)); showFound(); sfx.ok(); }
+    catch (e) { sfx.no(); aiBody.innerHTML = `<p class="empty">${AI_ERR[e.message] || "分析失敗，請再試一次"}</p>`; }
+  });
+  ai.addEventListener("click", e => {
+    if (e.target === ai || e.target.id === "ai-close") return (ai.hidden = true);
+    if (e.target.dataset.ai !== "add" || !found) return;
+    let n = 0;
+    aiBody.querySelectorAll("fieldset").forEach(fs => {
+      const el = k => fs.querySelector(`[name="${k}"]`), it = found.items[+fs.dataset.i];
+      if (!el("use").checked) return;
+      const num = k => Math.max(0, parseFloat(el(k).value) || 0), id = `own:${Date.now()}-${n++}`;
+      db.custom[id] = byId[id] = { id, cat: "out", own: true, src: found.kind === "label" ? "label" : "est", unit: it.unit || "份",
+        name: el("name").value.trim() || it.name, kcal: num("kcal"), p: num("p"), f: it.f || 0, c: it.c || 0, na: num("na"), caf: num("caf") };
+      dayData().items[id] = 1;
+    });
+    if (!n) return toast("沒有勾選任何品項");
+    save(); ai.hidden = true; render(); toast(`已加入 ${n} 項`);
   });
 
   // ---------- 雲端同步 ----------
