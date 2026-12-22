@@ -80,6 +80,8 @@ main { max-width: 520px; margin: 0 auto; padding: 10px 14px 24px; }
 .tank small { font-size: 13px; color: var(--foam); font-variant-numeric: tabular-nums; }
 .under { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 13px; color: var(--text); white-space: nowrap; }
 .under b { display: block; font-size: 14px; font-weight: 700; color: var(--foam); }
+.tanks[data-act] { cursor: pointer; }
+.tip { display: block; width: 100%; min-height: 44px; margin: 4px 0 -8px; font-size: 13px; font-weight: 600; color: var(--accent); }
 .note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
 .caps { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font-size: 12px; color: var(--dim); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .caps .over { color: var(--coral); }

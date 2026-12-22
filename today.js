@@ -1,13 +1,14 @@
 // 今日頁：吃了什麼、三大營養素還剩多少、照菜單吃完會到哪、重訓與有氧、昨晚上床。
-import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=27";
-import { FOODS, TARGETS as T } from "./foods.js?v=27";
-import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=27";
-import { $, esc, num, pages, render, sfx, toast, view } from "./ui.js?v=27";
-import { setTanks } from "./sea.js?v=27";
-import { openCamera } from "./camera.js?v=27";
-import { openGoal } from "./goal.js?v=27";
-import { openSearch } from "./search.js?v=27";
-import { nights, watchToday } from "./watch.js?v=27";
+import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=28";
+import { FOODS, TARGETS as T } from "./foods.js?v=28";
+import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=28";
+import { $, esc, num, pages, refreshView, render, sfx, toast, view } from "./ui.js?v=28";
+import { setTanks } from "./sea.js?v=28";
+import { askTilt, tilt } from "./tilt.js?v=28";
+import { openCamera } from "./camera.js?v=28";
+import { openGoal } from "./goal.js?v=28";
+import { openSearch } from "./search.js?v=28";
+import { nights, watchToday } from "./watch.js?v=28";
 
 const MENU = FOODS.filter(f => f.cat === "menu"), MACRO = [["p", "蛋白質"], ["c", "碳水"], ["f", "脂肪"]];
 const goalNow = (dd = peek(), day = state.day) => goalOf(planOn(db.plans, day, T), modeOf(dd));
@@ -74,8 +75,9 @@ pages.today = () => {
         <div class="kc"><div class="rel">${num("kcal", r0(t.kcal), "n-xl from0 float")}</div><small>大卡・上限 ${g.kcal}（${m === "train" ? "重訓日" : "休息日"}）</small></div>
         <div class="lf"><small>${left < 0 ? "超過" : "還能吃"}</small><div>${num("left", Math.abs(left), "n-l from0")}</div><small>大卡</small></div>
       </div>
-      <div class="tanks">${MACRO.map(([k, n]) => `<div class="tank" aria-label="${n}"><div class="rel">${num(k, r0(t[k]), "n-m from0 float")}</div><small>／${g[k]} g</small></div>`).join("")}</div>
+      <div class="tanks"${tilt.state === "ask" || tilt.state === "no" ? ' data-act="tilt"' : ""}>${MACRO.map(([k, n]) => `<div class="tank" aria-label="${n}"><div class="rel">${num(k, r0(t[k]), "n-m from0 float")}</div><small>／${g[k]} g</small></div>`).join("")}</div>
       <div class="under">${MACRO.map(([k, n]) => `<span><b>${n}</b>${state3(k, t[k], g[k])}</span>`).join("")}</div>
+      ${tilt.state === "ask" ? `<button class="tip" data-act="tilt">點一下水槽，水會跟著手機傾斜</button>` : ""}
       ${plan ? `<p class="note">${outlook(t, g)}</p>` : ""}
       <div class="caps">${cap("鈉", t.na, T.na, "mg")}${cap("咖啡因", t.caf, T.caf, "mg")}<button data-act="goal">調整比例</button></div>
     </section>
@@ -110,6 +112,7 @@ view.addEventListener("click", e => {
   const id = li && li.dataset.id, act = b.dataset.act;
   if (act === "prev" || act === "next") { state.day = addDays(state.day, act === "prev" ? -1 : 1); return render(act); }
   if (act === "goal") return openGoal();
+  if (act === "tilt") return askTilt().then(s => { if (s === "on") sfx.ok(); if (s === "no") toast("沒有動作權限，把 App 關掉重開再點一次"); render(); });
   if (act === "advice") { const c = review(db, todayIso(), T, byId); return openGoal(c.next, c.say); }
   if (act === "search") return openSearch();
   if (act === "cam") return openCamera();
@@ -138,3 +141,5 @@ view.addEventListener("change", e => {
   e.target.value ? (prev.bed = e.target.value) : delete prev.bed;
   save(); render();
 });
+// 這次開著的期間已經同意過（或這台不用問）就直接啟用；還沒的話才出現提示
+askTilt().then(s => s !== "on" && state.tab === "today" && refreshView());
