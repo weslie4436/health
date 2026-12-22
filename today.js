@@ -1,14 +1,14 @@
 // 今日頁：吃了什麼、三大營養素還剩多少、照菜單吃完會到哪、重訓與有氧、昨晚上床。
-import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=28";
-import { FOODS, TARGETS as T } from "./foods.js?v=28";
-import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=28";
-import { $, esc, num, pages, refreshView, render, sfx, toast, view } from "./ui.js?v=28";
-import { setTanks } from "./sea.js?v=28";
-import { askTilt, tilt } from "./tilt.js?v=28";
-import { openCamera } from "./camera.js?v=28";
-import { openGoal } from "./goal.js?v=28";
-import { openSearch } from "./search.js?v=28";
-import { nights, watchToday } from "./watch.js?v=28";
+import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=29";
+import { FOODS, TARGETS as T } from "./foods.js?v=29";
+import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=29";
+import { $, esc, num, pages, refreshView, render, sfx, toast, view } from "./ui.js?v=29";
+import { setTanks } from "./tanks.js?v=29";
+import { askTilt, tilt } from "./tilt.js?v=29";
+import { openCamera } from "./camera.js?v=29";
+import { openGoal } from "./goal.js?v=29";
+import { openSearch } from "./search.js?v=29";
+import { nights, watchToday } from "./watch.js?v=29";
 
 const MENU = FOODS.filter(f => f.cat === "menu"), MACRO = [["p", "蛋白質"], ["c", "碳水"], ["f", "脂肪"]];
 const goalNow = (dd = peek(), day = state.day) => goalOf(planOn(db.plans, day, T), modeOf(dd));
@@ -77,7 +77,7 @@ pages.today = () => {
       </div>
       <div class="tanks"${tilt.state === "ask" || tilt.state === "no" ? ' data-act="tilt"' : ""}>${MACRO.map(([k, n]) => `<div class="tank" aria-label="${n}"><div class="rel">${num(k, r0(t[k]), "n-m from0 float")}</div><small>／${g[k]} g</small></div>`).join("")}</div>
       <div class="under">${MACRO.map(([k, n]) => `<span><b>${n}</b>${state3(k, t[k], g[k])}</span>`).join("")}</div>
-      ${tilt.state === "ask" ? `<button class="tip" data-act="tilt">點一下水槽，水會跟著手機傾斜</button>` : ""}
+      ${tilt.state === "ask" ? `<button class="tip" data-act="tilt">點一下水槽，水會跟著手機晃動</button>` : ""}
       ${plan ? `<p class="note">${outlook(t, g)}</p>` : ""}
       <div class="caps">${cap("鈉", t.na, T.na, "mg")}${cap("咖啡因", t.caf, T.caf, "mg")}<button data-act="goal">調整比例</button></div>
     </section>

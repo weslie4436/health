@@ -1,38 +1,44 @@
-// 手機傾斜：讀動作感測，算出水面該歪幾度。角度只在裝置上算，不存也不傳。
+// 手機動作：哪邊是下、這一刻被甩得多大力。只在裝置上算，不存也不傳。
 // iPhone 一定要使用者點一下才准問；答案只記到 App 完全關掉為止，所以先悄悄試，試不到才請他點。
-const RAD = Math.PI / 180, MAX = 60 * RAD, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const RAD = Math.PI / 180, ONE = 9.80665, SHAKE = 1.6, clamp = (v, a, b) => Math.max(a, Math.min(b, v)); // SHAKE：甩動放大幾倍。瓶子畫得小，照實放水只會晃一點點
 
-// beta、gamma 是瀏覽器給的角度，turn 是畫面轉了幾度（橫著拿）。回傳弧度，正數＝右邊比較低、水往右堆。
-// 用「哪邊是上」的方向算，不直接用 gamma：手機豎直時 gamma 會亂跳，方向不會。
-export function lean(beta, gamma, turn = 0) {
-  const b = beta * RAD, c = gamma * RAD, t = turn * RAD, ux = -Math.cos(b) * Math.sin(c), uy = Math.sin(b);
-  const x = ux * Math.cos(t) - uy * Math.sin(t), y = ux * Math.sin(t) + uy * Math.cos(t);
-  const k = clamp((Math.hypot(x, y) - 0.12) / 0.25, 0, 1); // 平放在桌上時分不出左右，慢慢回正
-  return clamp(Math.atan2(-x, y), -MAX, MAX) * k * k * (3 - 2 * k);
+// 感測器的角度 → 「上」在手機的哪個方向（x 右、y 頂端、z 朝臉）。不直接用 gamma：手機豎直時它會亂跳，方向不會
+export function upward(beta, gamma) { const b = beta * RAD, c = gamma * RAD; return [-Math.cos(b) * Math.sin(c), Math.sin(b), Math.cos(b) * Math.cos(c)]; }
+const face = (x, y, turn) => { const c = Math.cos(turn * RAD), s = Math.sin(turn * RAD); return [x * c - y * s, -(x * s + y * c)]; }; // 換成畫面方向（y 向下）；turn 是畫面轉了幾度
+// 水感受到的力（單位：幾倍重力）和水面朝哪邊。acc 是加速度感測器的讀數，沒有就只算重力；sign 是這支手機的正負號
+export function pull(up, acc, sign, turn = 0) {
+  const s = clamp((Math.hypot(up[0], up[1]) - 0.12) / 0.25, 0, 1), k = s * s * (3 - 2 * s); // 平放在桌上分不出上下，慢慢當成直立
+  const [gx, gy] = face(-up[0], -up[1], turn), [ax, ay] = acc ? face((sign * acc[0]) / ONE + up[0], (sign * acc[1]) / ONE + up[1], turn) : [0, 0];
+  const x = gx + ax * SHAKE, y = gy + 1 - k + ay * SHAKE, m = Math.max(1, Math.hypot(x, y) / 7), ux = -gx * k, uy = -gy * k - 1 + k, l = Math.hypot(ux, uy) || 1;
+  return { x: x / m, y: y / m, ux: ux / l, uy: uy / l };
 }
-// 水面歪掉時，中線的水要多高，水量才跟沒歪時一樣（v 是 0–1 的水量，s 是斜率，w、h 是水槽寬高）
-export function level(v, s, w, h) {
-  const span = Math.abs(s) * w, want = clamp(v, 0, 1) * h;
-  if (span < 0.5) return want;
-  const area = u => (u <= 0 ? 0 : u < h ? (u * u) / 2 : h * h / 2 + h * (u - h)); // 從底累加到 u
-  let lo = -span / 2, hi = h + span / 2;
-  for (let i = 0; i < 18; i++) { const m = (lo + hi) / 2; (area(m + span / 2) - area(m - span / 2)) / span < want ? (lo = m) : (hi = m); }
-  return (lo + hi) / 2;
+// 瓶子裡裝 v（0–1）滿時，水面離瓶子中心多高（沿著 ux、uy 這個「上」的方向，瓶子 w×h）
+export function cut(v, ux, uy, w, h) {
+  const p = Math.abs(ux) * w, q = Math.abs(uy) * h, a = Math.min(p, q), b = Math.max(p, q), e = a / (2 * b); v = clamp(v, 0, 1);
+  return (v < e ? Math.sqrt(2 * a * b * v) : v <= 1 - e ? v * b + a / 2 : a + b - Math.sqrt(2 * a * b * (1 - v))) - (a + b) / 2;
 }
 
 // state：none 這台沒有或不需要、ask 要點一下、on 開著、no 被拒絕
-export const tilt = { state: "none", to: 0 };
-function read(e) {
-  if (e.beta == null || e.gamma == null) return; // 電腦沒有感測器
-  tilt.to = lean(e.beta, e.gamma, window.orientation ?? screen.orientation?.angle ?? 0);
+export const tilt = { state: "none" };
+let up = null, sum = [0, 0], got = 0, lean = 0, now = { x: 0, y: 1, ux: 0, uy: -1 };
+const turn = () => window.orientation ?? screen.orientation?.angle ?? 0;
+function angle(e) { if (e.beta != null && e.gamma != null) up = upward(e.beta, e.gamma); } // 電腦沒有感測器，給的是空的
+function shake(e) {
+  const a = e.accelerationIncludingGravity; if (!up || !a || a.x == null) return;
+  const d = a.x * up[0] + a.y * up[1] + a.z * up[2]; lean = lean ? lean + (d - lean) * 0.03 : d; // iPhone 的正負號跟規格相反：看平均值跟「上」同不同向就知道
+  sum[0] += a.x; sum[1] += a.y; got++;
+}
+export function feel() { // 每畫一格問一次；兩次之間有好幾筆就取平均
+  if (up) { now = pull(up, got ? [sum[0] / got, sum[1] / got] : null, lean > 0 ? -1 : 1, turn()); sum = [0, 0]; got = 0; }
+  return now;
 }
 export async function askTilt() {
   const D = window.DeviceOrientationEvent;
   if (!D || !navigator.maxTouchPoints || matchMedia("(prefers-reduced-motion: reduce)").matches) return tilt.state;
-  if (D.requestPermission) { // iPhone 有，新版 Chrome 也有
+  if (D.requestPermission) { // iPhone 有，新版 Chrome 也有；角度和加速度共用同一個同意
     const r = await D.requestPermission().catch(() => "prompt"); // 沒點就問會被擋，當作還沒問
     if (r !== "granted") return (tilt.state = r === "denied" ? "no" : "ask");
   }
-  addEventListener("deviceorientation", read);
+  addEventListener("deviceorientation", angle); addEventListener("devicemotion", shake);
   return (tilt.state = "on");
 }

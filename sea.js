@@ -1,6 +1,6 @@
-// 會動的部分：海浪底圖（上淺下深、往下捲就往深處走）、往上飄的微粒、三個水槽。
+// 會動的部分：海浪底圖（上淺下深、往下捲就往深處走）、往上飄的微粒；三個水槽在 tanks.js，由這裡的迴圈一起推動。
 // 一個迴圈畫全部；切到背景、開相機時停下來；系統設定「減少動態效果」時只畫靜止的一張。
-import { level, tilt } from "./tilt.js?v=28";
+import { drawTanks } from "./tanks.js?v=29";
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const cv = document.querySelector("#sea"), g = cv.getContext("2d", { alpha: false });
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -74,62 +74,8 @@ export function stir(n = 0.4, x, y, up = 0) {
   for (let i = 0; i < up; i++) sparks.push({ x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 18, vx: (Math.random() - 0.5) * 30, v: 90 + Math.random() * 190, r: 2 + Math.random() * 5, s: Math.random() * TAU, t: 0, life: 0.9 + Math.random() * 0.9 });
 }
 
-// ---------- 水槽：蛋白質、碳水、脂肪 ----------
-const HUE = [[31, 169, 122], [58, 143, 214], [185, 143, 47]], CORAL = [255, 143, 112], GOAL = 0.76; // 目標線在水槽的 76% 高，上面留給超過的量
-const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-const tc = document.createElement("canvas"), tg = tc.getContext("2d"); tc.setAttribute("aria-hidden", "true");
-const cells = HUE.map((c, i) => ({ c, cap: i > 0, v: 0, d: 0, to: 0, end: 0, endTo: 0, slosh: 0, a: 0, ad: 0, bub: Array.from({ length: 5 }, (_, n) => ({ x: Math.random(), y: n / 5, r: 0.8 + Math.random() * 1.6, v: 0.09 + Math.random() * 0.14 })) }));
-let tw = 0, th = 0;
-export function setTanks(host, list) { // list：[{ now, goal, end }]，end 沒有就填 null
-  host.prepend(tc);
-  const d = Math.min(devicePixelRatio || 1, 2); tw = host.clientWidth; th = host.clientHeight;
-  if (tc.width !== Math.round(tw * d) || tc.height !== Math.round(th * d)) { tc.width = Math.round(tw * d); tc.height = Math.round(th * d); }
-  tg.setTransform(d, 0, 0, d, 0, 0);
-  const lv = (v, goal) => Math.min(0.985, (v / Math.max(1, goal)) * GOAL);
-  list.forEach((x, i) => {
-    const t = cells[i], to = lv(x.now, x.goal);
-    t.slosh = Math.min(1.3, t.slosh + Math.abs(to - t.to) * 3.2); t.to = to; t.endTo = x.end == null ? 0 : lv(x.end, x.goal);
-    if (calm.matches) { t.v = to; t.end = t.endTo; t.slosh = 0; }
-  });
-  tanks(0);
-}
-function tanks(dt) {
-  if (!tc.isConnected || !tw) return;
-  const gap = 8, w = (tw - gap * 2) / 3, r = 14;
-  tg.clearRect(0, 0, tw, th);
-  cells.forEach((t, i) => {
-    for (let n = 0; n < 2; n++) { // 彈簧：會晃一下才停；水面角度也是，三槽快慢差一點才不會像同一塊板子
-      const h = dt / 2; t.d += ((t.to - t.v) * 42 - t.d * 6.2) * h; t.v += t.d * h;
-      t.ad += ((tilt.to - t.a) * (54 + i * 7) - t.ad * 5.4) * h; t.a += t.ad * h;
-    }
-    t.slosh = Math.max(t.slosh, Math.min(0.5, Math.abs(t.ad) * 0.16)); // 晃得快，浪就大
-    t.end += (t.endTo - t.end) * Math.min(1, dt * 5); t.slosh *= Math.exp(-dt * 1.25);
-    const s = Math.tan(clamp(t.a, -1.2, 1.2)), flat = lv => { const c = th - level(lv, s, w, th); return x => c - (x - w / 2) * s; }; // 歪著的水面，水量不變
-    const x0 = i * (w + gap), now = flat(Math.max(0, t.v)), amp = t.v > 0.004 ? 1.7 + t.slosh * 8 : 0;
-    const surf = (x, back) => now(x) + amp * Math.sin(x * 0.062 + clock * (back ? -1.5 : 1.9) + i * 2 + (back ? 2 : 0)) + amp * 0.55 * Math.sin(x * 0.12 - clock * 2.6 + i) + (x - w / 2) * t.slosh * 0.13 * Math.sin(clock * 6 + i);
-    tg.save(); tg.beginPath(); tg.roundRect(x0, 0, w, th, r); tg.clip(); tg.translate(x0, 0);
-    tg.fillStyle = "rgba(2,16,17,.5)"; tg.fillRect(0, 0, w, th);
-    if (t.end > t.v + 0.01) { // 照菜單吃完會到的位置
-      const y = flat(t.end); tg.fillStyle = rgba(t.c, 0.2); tg.beginPath(); tg.moveTo(0, y(0)); tg.lineTo(w, y(w)); tg.lineTo(w, th * 3); tg.lineTo(0, th * 3); tg.fill();
-      tg.strokeStyle = rgba(t.c, 0.95); tg.lineWidth = 1.5; tg.setLineDash([4, 4]); tg.lineDashOffset = -clock * 5; tg.beginPath(); tg.moveTo(0, y(0)); tg.lineTo(w, y(w)); tg.stroke(); tg.setLineDash([]);
-    }
-    if (amp) {
-      const body = back => { tg.beginPath(); for (let x = -4; x <= w + 4; x += 4) tg.lineTo(x, surf(x, back)); tg.lineTo(w + 4, th * 3); tg.lineTo(-4, th * 3); tg.closePath(); };
-      const f = tg.createLinearGradient(0, Math.max(0, Math.min(now(0), now(w))) - 6, 0, th); f.addColorStop(0, rgba(t.c, 0.95)); f.addColorStop(1, rgba(t.c, 0.42));
-      body(true); tg.fillStyle = rgba(t.c, 0.4); tg.fill(); body(false); tg.fillStyle = f; tg.fill();
-      if (t.cap && t.v > GOAL + 0.012) { tg.save(); tg.clip(); tg.fillStyle = rgba(CORAL, 0.8); const y = flat(GOAL); tg.beginPath(); tg.moveTo(0, y(0)); tg.lineTo(w, y(w)); tg.lineTo(w, -th * 2); tg.lineTo(0, -th * 2); tg.fill(); tg.restore(); }
-      tg.fillStyle = "rgba(235,255,247,.4)";
-      for (const b of t.bub) { b.y += b.v * dt * (1 + t.slosh * 2); if (b.y > 1) b.y = 0; const bx = 6 + b.x * (w - 12) + Math.sin(clock * 1.6 + b.x * 9) * 2, deep = Math.min(th, th - now(bx)); if (deep > 14) { tg.globalAlpha = Math.sin(b.y * Math.PI); tg.beginPath(); tg.arc(bx, th - b.y * deep, b.r, 0, TAU); tg.fill(); } }
-      tg.globalAlpha = 1; tg.beginPath(); for (let x = -4; x <= w + 4; x += 4) tg.lineTo(x, surf(x)); tg.strokeStyle = "rgba(236,255,248,.75)"; tg.lineWidth = 1.5; tg.stroke();
-    }
-    const y = th * (1 - GOAL); tg.strokeStyle = "rgba(233,251,244,.7)"; tg.lineWidth = 1.5; // 目標線刻在杯子上，不跟著水歪；左右兩小段，不擋數字
-    for (const [a, b] of [[0, 12], [w - 12, w]]) { tg.beginPath(); tg.moveTo(a, y); tg.lineTo(b, y); tg.stroke(); }
-    tg.restore(); tg.strokeStyle = "rgba(196,245,226,.2)"; tg.lineWidth = 1; tg.beginPath(); tg.roundRect(x0 + 0.5, 0.5, w - 1, th - 1, r); tg.stroke();
-  });
-}
-
 // ---------- 迴圈 ----------
-let last = 0, acc = 0;
+let last = 0, acc = 0, wet = 0;
 function frame(now) {
   requestAnimationFrame(frame);
   const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
@@ -137,7 +83,7 @@ function frame(now) {
   energy *= Math.exp(-dt * 0.9); clock += dt * (1 + energy * 0.8);
   rings.forEach(r => (r.t += dt)); rings = rings.filter(r => r.t < 3);
   cam += (clamp(scrollY / 1500, 0, 1) - cam) * Math.min(1, dt * 4);
-  if (scrollY < 700) tanks(dt); // 捲過去就不用畫
+  if (scrollY < 700 && (wet += dt) >= 0.012) { drawTanks(wet); wet = 0; } // 捲過去就不用畫；螢幕再快，水一秒算 60 次左右就夠
   if ((acc += dt) >= 0.031) { paint(acc); acc = 0; } // 底圖慢，一秒 30 格就夠，省電
 }
 size(); new ResizeObserver(() => { if (cv.clientWidth !== W || Math.abs(cv.clientHeight - H) > 1) size(); }).observe(cv);

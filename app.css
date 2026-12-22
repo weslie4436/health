@@ -76,13 +76,15 @@ main { max-width: 520px; margin: 0 auto; padding: 10px 14px 24px; }
 .lf > div { line-height: 1.06; }
 .tanks { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; height: 124px; margin: 14px 0 8px; }
 .tanks canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.tank { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 34px; text-shadow: 0 1px 6px rgba(0, 20, 18, .75); }
+.tank { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 34px; text-shadow: 0 1px 6px rgba(0, 20, 18, .75); border-radius: 14px; box-shadow: inset 0 0 0 1px rgba(196, 245, 226, .2); }
+.tank::before, .tank::after { content: ""; position: absolute; top: calc(24% - .75px); left: 0; width: 12px; height: 1.5px; background: rgba(233, 251, 244, .7); } /* 目標線刻在杯子上，左右兩小段，不擋數字 */
+.tank::after { left: auto; right: 0; }
 .tank small { font-size: 13px; color: var(--foam); font-variant-numeric: tabular-nums; }
 .under { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; font-size: 13px; color: var(--text); white-space: nowrap; }
 .under b { display: block; font-size: 14px; font-weight: 700; color: var(--foam); }
 .tanks[data-act] { cursor: pointer; }
 .tip { display: block; width: 100%; min-height: 44px; margin: 4px 0 -8px; font-size: 13px; font-weight: 600; color: var(--accent); }
-.note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
+.note { margin: 10px 0 0; font-size: 13px; line-height: 1.5; color: var(--dim); text-wrap: balance; }
 .caps { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; font-size: 12px; color: var(--dim); margin-top: 4px; font-variant-numeric: tabular-nums; }
 .caps .over { color: var(--coral); }
 .caps button { margin-left: auto; margin-right: -8px; min-height: 44px; padding: 0 8px; font-size: 14px; font-weight: 700; color: var(--accent); }
@@ -108,7 +110,7 @@ main { max-width: 520px; margin: 0 auto; padding: 10px 14px 24px; }
 .chip.act.on i { border: 5.5px solid var(--p); }
 .chip.act.on small { color: inherit; opacity: .75; }
 label.chip, .chip.night { width: 100%; justify-content: space-between; font-size: 15px; }
-.chip input { border: 0; background: none; font-weight: 600; height: 44px; min-width: 0; flex: 1; text-align: center; color-scheme: dark; }
+.chip input { border: 0; background: none; font-size: 16px; font-weight: 600; height: 44px; min-width: 0; flex: 1; text-align: center; color-scheme: dark; }
 .tn { color: var(--dim); font-weight: 500; }
 
 /* ---- 區塊標題與食物列 ---- */
@@ -139,7 +141,8 @@ h2 { font-size: 16px; line-height: 1.2; font-weight: 700; color: var(--foam); ma
 .food .pcf:not(:has(span)) { display: block; }
 .est { font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 0 4px; margin-left: 6px; }
 .step { display: flex; align-items: center; margin-right: -10px; }
-.step button { width: 40px; height: 36px; font-size: 22px; line-height: 1; color: var(--accent); }
+.step button { position: relative; width: 40px; height: 36px; font-size: 22px; line-height: 1; color: var(--accent); }
+.step button::after { content: ""; position: absolute; inset: -4px -2px; } /* 按得到的範圍撐到 44，看起來不變大 */
 .step button:active { background: var(--press); }
 .step > span { min-width: 44px; text-align: center; font-weight: 700; color: var(--foam); font-size: 15px; white-space: nowrap; }
 .gain { text-align: right; font-weight: 600; font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }

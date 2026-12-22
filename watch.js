@@ -1,10 +1,10 @@
 // Garmin 手錶：連接、定時更新、歷史補齊、各頁要用的畫面片段。
 // 金鑰跟紀錄放在一起（加密同步）；手錶資料只快取在這台裝置，不進雲端，需要時再向 Garmin 要。
-import { addDays, avg, gap, r1 } from "./core.js?v=28";
-import { db, dayData, save, state, todayIso } from "./store.js?v=28";
-import { sync } from "./sync.js?v=28";
-import { esc, num, refreshView, render, sfx, toast, view } from "./ui.js?v=28";
-import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=28";
+import { addDays, avg, gap, r1 } from "./core.js?v=29";
+import { db, dayData, save, state, todayIso } from "./store.js?v=29";
+import { sync } from "./sync.js?v=29";
+import { esc, num, refreshView, render, sfx, toast, view } from "./ui.js?v=29";
+import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=29";
 
 const TOKEN = "health.watch.token", CACHE = "health.watch";
 const EVERY = 5 * 60e3, HOLD = 30 * 60e3, PACE = 3000; // 更新間隔、被擋後停多久、補歷史時每筆間隔
