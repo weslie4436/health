@@ -16,8 +16,8 @@ window.FOODS = [
   { id: "greek-yogurt", cat: "menu", name: "質立希臘優格（原味）", unit: "100 g", def: 1, kcal: 116, p: 8, f: 3.3, c: 13.5, na: 65, src: "label", note: "比菲多 800 g 一桶，整桶蛋白質 64 g" },
   { id: "walnut", cat: "menu", name: "原味核桃", unit: "30 g", def: 1, kcal: 208, p: 4.6, f: 19.8, c: 4.1, na: 0, src: "label", note: "科克蘭 1.36 kg，每 100 g 693 大卡" },
   { id: "olive-oil", cat: "db", name: "橄欖油", unit: "湯匙", kcal: 124, p: 0, f: 14, c: 0, na: 0, src: "est" },
-  { id: "tomato", cat: "menu", name: "小番茄", unit: "150 g", def: 1, kcal: 50, p: 1.4, f: 0.3, c: 10, na: 10, src: "est" },
-  { id: "fruit", cat: "menu", name: "水果", unit: "份", def: 1, kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est", note: "以一根香蕉計" },
+  { id: "tomato", cat: "db", name: "小番茄", unit: "150 g", kcal: 50, p: 1.4, f: 0.3, c: 10, na: 10, src: "est" },
+  { id: "fruit", cat: "db", name: "水果", unit: "份", kcal: 105, p: 1.3, f: 0.4, c: 27, na: 1, src: "est", note: "以一根香蕉計" },
 
   { id: "monster-lc", cat: "drink", name: "白魔爪（超越）", unit: "罐", def: 1, kcal: 11, p: 0, f: 0, c: 2.8, na: 284, caf: 114, src: "label", note: "355 mL；咖啡因量仍是估計" },
   { id: "mcd-black", cat: "drink", name: "麥當勞黑咖啡", unit: "杯", def: 1, kcal: 20, p: 0, f: 0, c: 1, na: 5, caf: 120, src: "est", note: "熱量依官網約 15–25；咖啡因查不到，先用估計" },

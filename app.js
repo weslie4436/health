@@ -84,8 +84,10 @@
     }).join("") + `</span>`;
   }
   const code = c => px(c, 2.6, "bare code");
-  // 會跑數字的點陣數字：畫面上先放終值，render 之後由 animate() 從上次的值跑到新值
-  const count = (key, val, cell, cls = "") => `<span data-count="${key}" data-to="${val}" data-cell="${cell}" data-cls="${cls}">${px(val, cell, cls)}</span><span class="sr">${val}</span>`;
+  // 大數字用手機系統的粗體數字（像 iPhone 鎖定畫面）；代號字母仍用點陣
+  const digits = (str, cell, cls = "") => `<span class="digits ${cls}" style="font-size:${Math.round(cell * 11)}px" aria-hidden="true">${str}</span>`;
+  // 會跑的大數字：畫面上先放終值，render 之後由 animate() 從上次的值跑到新值
+  const count = (key, val, cell, cls = "") => `<span data-count="${key}" data-to="${val}" data-cell="${cell}" data-cls="${cls}">${digits(val, cell, cls)}</span><span class="sr">${val}</span>`;
   const seen = {}; // 上次畫面的數值與亮格數，用來決定哪些格子是「新亮的」
   function bar(c, val, max, unit, rows, limit) {
     const n = Math.ceil(max / unit), full = Math.floor(val / unit), part = val % unit > 0;
@@ -146,7 +148,7 @@
       (function step(now) {
         const k = Math.min(1, (now - t0) / dur), v = from + (to - from) * (1 - (1 - k) ** 3);
         if (!el.isConnected) return;
-        el.innerHTML = px(k === 1 ? el.dataset.to : v.toFixed(dp), cell, cls);
+        el.innerHTML = digits(k === 1 ? el.dataset.to : v.toFixed(dp), cell, cls);
         if (k < 1) requestAnimationFrame(step);
       })(t0);
     });
@@ -187,7 +189,7 @@
     view.innerHTML = `
       <div class="datebar">
         <button data-act="prev" aria-label="前一天">‹</button>
-        <h1>${px(String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0"), 3, "bare")}<span class="sr">${d.getMonth() + 1} 月 ${d.getDate()} 日</span><small>週${wk}${day === todayIso() ? "・今天" : ""}</small></h1>
+        <h1>${digits(String(d.getMonth() + 1).padStart(2, "0") + "." + String(d.getDate()).padStart(2, "0"), 2.4)}<span class="sr">${d.getMonth() + 1} 月 ${d.getDate()} 日</span><small>週${wk}${day === todayIso() ? "・今天" : ""}</small></h1>
         <button data-act="next" aria-label="後一天">›</button>
       </div>
       <section class="sum">
@@ -203,7 +205,7 @@
         </div>
       </section>
       <div class="chips">
-        <button class="mode ${m}" data-act="mode">今天算${m === "train" ? "重訓日" : "休息日"}</button>
+        <button class="mode ${m}" data-act="mode">今天算${m === "train" ? "重訓日" : "休息日"}<small>${act.lift ? "已勾重訓" : dd.mode ? "手動指定" : m === "train" ? "平日預設" : "週末預設"}</small></button>
       </div>
       <div class="chips">
         ${[["lift", "重訓"], ["cardio", "有氧"]].map(([k, n]) =>
@@ -258,9 +260,9 @@
     view.innerHTML = `
       <div class="datebar"><h1>身體紀錄</h1></div>
       <div class="tiles">
-        <div class="tile"><div class="code">${code("WS")}</div>${s.last ? count("ws", s.last.waist, 4) : px("--", 4)}<small>腰圍 cm・目標 ${T.waist}</small></div>
-        <div class="tile"><div class="code">${code("WT")}</div>${s.wk.length ? count("wt", r1(avg(s.wk)).toFixed(1), 4) : px("--", 4)}<small>體重 kg・近 7 天平均（${s.wk.length} 天）</small></div>
-        <div class="tile"><div class="code">${code("SL")}</div>${s.beds.length ? count("sl", r1(avg(s.beds)).toFixed(1), 4) : px("--", 4)}<small>睡眠小時・近 7 天（${s.beds.length} 晚）</small></div>
+        <div class="tile"><div class="code">${code("WS")}</div>${s.last ? count("ws", s.last.waist, 4) : digits("--", 4)}<small>腰圍 cm・目標 ${T.waist}</small></div>
+        <div class="tile"><div class="code">${code("WT")}</div>${s.wk.length ? count("wt", r1(avg(s.wk)).toFixed(1), 4) : digits("--", 4)}<small>體重 kg・近 7 天平均（${s.wk.length} 天）</small></div>
+        <div class="tile"><div class="code">${code("SL")}</div>${s.beds.length ? count("sl", r1(avg(s.beds)).toFixed(1), 4) : digits("--", 4)}<small>睡眠小時・近 7 天（${s.beds.length} 晚）</small></div>
       </div>
       <form class="form" data-form="body">
         <label>體重 kg<input name="w" inputmode="decimal"></label>
@@ -386,7 +388,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=14";
+    sc.src = "tfnd.js?v=15";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
