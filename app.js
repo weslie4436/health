@@ -17,8 +17,8 @@
   const r0 = n => Math.round(n), r1 = n => Math.round(n * 10) / 10;
   const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDate() + n); return iso(x); };
   const gap = (a, b) => Math.round((new Date(b + "T00:00") - new Date(a + "T00:00")) / 864e5);
-  // 重訓日／休息日：手動選過就照選的；沒選時平日當重訓日、週末當休息日
-  const modeOf = d => (db.days[d] && db.days[d].mode) || ([0, 6].includes(new Date(d + "T00:00").getDay()) ? "rest" : "train");
+  // 重訓日／休息日只看那天有沒有勾重訓（訓練頁記一組會自動勾）
+  const modeOf = d => (db.days[d] && db.days[d].act && db.days[d].act.lift ? "train" : "rest");
   const defOf = f => (f.defBy ? f.defBy[modeOf(day)] : f.def) || 1;
   const mins = t => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
   // 上床時間 → 睡眠時數（中午以後算前一晚，凌晨算當天）
@@ -205,9 +205,6 @@
         </div>
       </section>
       <div class="chips">
-        <button class="mode ${m}" data-act="mode">今天算${m === "train" ? "重訓日" : "休息日"}<small>${act.lift ? "已勾重訓" : dd.mode ? "手動指定" : m === "train" ? "平日預設" : "週末預設"}</small></button>
-      </div>
-      <div class="chips">
         ${[["lift", "重訓"], ["cardio", "有氧"]].map(([k, n]) =>
           `<button class="chip act ${act[k] ? "on" : ""}" data-act="${k}" aria-pressed="${!!act[k]}"><i></i>${n}<small>${act[k] ? "已做" : "未做"}</small></button>`).join("")}
         <label class="chip ${bed ? "on" : ""}">昨晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>
@@ -328,11 +325,9 @@
     if (act === "search") return openSheet();
     if (act === "scan" || act === "photo") return toast("這個功能還沒接上");
     const dd = dayData();
-    if (act === "mode") dd.mode = modeOf(day) === "train" ? "rest" : "train";
     if (act === "lift" || act === "cardio") {
       (dd.act ||= {})[act] = !dd.act[act];
       const on = dd.act[act], before = T.kcal[modeOf(day)];
-      if (act === "lift") on ? (dd.mode = "train") : delete dd.mode; // 取消時回到當天預設
       const after = T.kcal[modeOf(day)], name = act === "lift" ? "重訓" : "有氧";
       on ? sfx.ok() : sfx.drain();
       toast(`${on ? "已記" : "已取消"}${name}・本週 ${weekCount(act, day)} 次${after !== before ? `・上限改 ${after}` : ""}`);
@@ -369,7 +364,7 @@
       if (!kg || !reps) return toast("請輸入重量和次數");
       (db.lifts[f.dataset.name] ||= []).push({ d: todayIso(), kg, reps });
       const td = (db.days[todayIso()] ||= { items: {} }); // 記了重量就算今天有重訓
-      (td.act ||= {}).lift = true; td.mode = "train";
+      (td.act ||= {}).lift = true;
     }
     save(); render(); sfx.ok(); toast("已記錄");
   });
@@ -388,7 +383,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=15";
+    sc.src = "tfnd.js?v=16";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
