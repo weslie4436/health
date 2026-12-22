@@ -70,7 +70,11 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 .sum::before { left: -1px; top: -1px; border-right: 0; border-bottom: 0; }
 .sum::after { right: -1px; bottom: -1px; border-left: 0; border-top: 0; }
 .big { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
-.big [data-count] { display: flex; align-items: flex-end; height: 62px; }
+.big [data-count] { display: flex; align-items: flex-end; height: min(76px, 21vw); }
+/* 大卡是主角：大而粗；蛋白質小一號、筆畫細 */
+.big { column-gap: 14px; }
+.big .kc .digits { font-size: min(82px, 22.5vw) !important; }
+.big .pr .digits { font-size: min(50px, 14vw) !important; font-weight: 300; }
 .big small { display: block; color: var(--holo-2); font-size: 12px; margin-top: 8px; }
 .bars { margin-top: 14px; }
 .bar { display: flex; align-items: center; gap: 10px; margin: 8px 0; }
