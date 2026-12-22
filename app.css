@@ -202,7 +202,7 @@ label.chip input { flex: 1; text-align: center; }
 }
 
 /* ---- 拍照估算結果 ---- */
-#ai .sheet-head { justify-content: space-between; align-items: center; }
+#ai .sheet-head, #scan .sheet-head { justify-content: space-between; align-items: center; }
 #ai-body { overflow-y: auto; }
 #ai-body fieldset { border: 1px solid var(--line); background: var(--fill); margin: 0 0 8px; padding: 10px; min-width: 0; }
 #ai-body input:not([type=checkbox]) { width: 100%; min-width: 0; height: 40px; border: 1px solid var(--line); padding: 0 8px; background: rgba(0,0,0,.35); border-radius: 0; font-size: 16px; }
@@ -212,3 +212,7 @@ label.chip input { flex: 1; text-align: center; }
 #ai-body .nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 #ai-body .nums label { font-size: 11px; color: var(--holo-2); min-width: 0; }
 #ai-body .primary { width: 100%; }
+#ai-body .ghost { width: 100%; margin-top: 8px; }
+.cam { position: relative; aspect-ratio: 4 / 3; background: #000; overflow: hidden; }
+.cam video { width: 100%; height: 100%; object-fit: cover; }
+.cam i { position: absolute; left: 10%; right: 10%; top: 32%; bottom: 32%; border: 2px solid var(--holo); box-shadow: 0 0 0 200px rgba(0,0,0,.35); }
