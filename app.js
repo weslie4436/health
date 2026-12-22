@@ -384,7 +384,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=21";
+    sc.src = "tfnd.js?v=22";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
@@ -470,6 +470,10 @@
       </fieldset>`).join("") + `<button class="primary" data-ai="add">加入今天</button>`
       : `<p class="empty">照片裡認不出食物或營養標示</p>`;
   }
+  ai.addEventListener("change", e => { // 掃到的條碼對到清單裡已有的品項
+    if (e.target.name !== "link" || !e.target.value || !pending) return;
+    const code = pending; db.barcodes[code] = e.target.value; pending = ""; ai.hidden = true; onCode(code);
+  });
   shot.addEventListener("change", async () => {
     const file = shot.files[0]; shot.value = "";
     if (!file) return;
@@ -523,7 +527,8 @@
     const r = await fetch(`https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=product_name,product_name_zh,nutriments,serving_size`, { signal: AbortSignal.timeout(8000) });
     if (!r.ok) return null;
     const p = (await r.json()).product, n = p && p.nutriments;
-    if (!n || n["energy-kcal_100g"] == null) return null;
+    if (!p) return null;
+    if (!n || n["energy-kcal_100g"] == null) return { bare: p.product_name_zh || p.product_name || "" }; // 只有名字、沒有營養數字
     const per = n["energy-kcal_serving"] != null ? "serving" : "100g", v = k => +n[`${k}_${per}`] || 0;
     return { name: p.product_name_zh || p.product_name || "", unit: per === "serving" ? p.serving_size || "一份" : "100 g",
       kcal: v("energy-kcal"), p: v("proteins"), f: v("fat"), c: v("carbohydrates"), na: v("sodium") * 1000, caf: v("caffeine") * 1000 };
@@ -537,10 +542,12 @@
     pending = code; found = null; ai.hidden = false; aiBody.innerHTML = `<p class="empty">查詢條碼 ${esc(code)}…</p>`;
     let it = null; try { it = await lookup(code); } catch {}
     if (pending !== code) return; // 查詢途中已關掉
-    if (it) { found = { kind: "off", code, items: [it] }; showFound(); return sfx.ok(); }
+    if (it && !it.bare && it.bare !== "") { found = { kind: "off", code, items: [it] }; showFound(); return sfx.ok(); }
     sfx.no();
-    aiBody.innerHTML = `<p class="empty">條碼 ${esc(code)} 查不到。建一次檔，下次掃就直接加入。</p>
-      <button class="primary" data-ai="label">拍營養標示</button><button class="ghost" data-ai="hand">手動輸入</button>`;
+    const have = FOODS.filter(f => f.cat === "menu" || f.cat === "drink").concat(Object.values(db.custom).filter(f => f.own));
+    aiBody.innerHTML = `<p class="empty">條碼掃到了（${esc(code)}），但${it && it.bare ? `公開資料庫只有名稱「${esc(it.bare)}」、沒有營養數字` : "公開資料庫沒有這個商品"}。建一次檔，下次掃就直接加入。</p>
+      <button class="primary" data-ai="label">拍營養標示</button><button class="ghost" data-ai="hand">手動輸入</button>
+      <label class="link">就是清單裡的<select name="link"><option value="">選一個品項…</option>${have.map(f => `<option value="${f.id}">${esc(f.name)}（${esc(f.unit)}）</option>`).join("")}</select></label>`;
   }
   scan.addEventListener("click", e => { if (e.target === scan || e.target.id === "scan-close") stopScan(); });
   $("#scan-form").addEventListener("submit", e => {
