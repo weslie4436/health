@@ -1,6 +1,6 @@
 // 畫面共用零件：點陣字、方塊條、會跑的數字、音效、提示。
-import { r0 } from "./core.js?v=25";
-import { state } from "./store.js?v=25";
+import { r0 } from "./core.js?v=26";
+import { state } from "./store.js?v=26";
 
 export const $ = s => document.querySelector(s);
 export const view = $("#view");

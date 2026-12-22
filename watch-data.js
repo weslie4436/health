@@ -1,5 +1,6 @@
 // Garmin 資料的解讀：路徑、欄位、分類。不碰畫面、不連線，網頁、tools/read.mjs、測試共用。
 // 欄位依官方規格（2026-12-22 讀取 developer.garmin.com 的 Personal API Swagger）。手錶沒有的項目一律回 null，畫面就不顯示。
+// 2026-12-22 用真實資料核對過：lastSyncTimestampGMT 實際是空的，「資料到幾點」改看最後一筆心率；沒資料的日子睡眠會回一筆全空的。
 export const PATHS = {
   today: d => `/usersummary-service/usersummary/daily?calendarDate=${d}`,
   days: (a, b) => `/usersummary-service/v2/dailysummaries?startDate=${a}&endDate=${b}`, // 一次最多一年
@@ -30,10 +31,11 @@ export function parseSleep(list) {
     h: Math.round(x.sleepTimeSeconds / 360) / 10, from: clock(x.sleepStartTimestampLocal), to: clock(x.sleepEndTimestampLocal),
     deep: Math.round((x.deepSleepSeconds || 0) / 360) / 10, score: pos(((x.sleepScores || {}).overall || {}).value) }]));
 }
+// 手錶離線那天只會有一點靜止消耗、沒有步數也沒有心率：不完整，不算進趨勢
 export function parseDays(x) {
   return Object.fromEntries(((x && x.data) || []).map(d => [dateOf(d.calendarDate), {
     kcal: pos((d.calories || {}).burnedTotal), steps: ((d.movement || {}).steps || {}).value ?? null, rhr: pos((d.heartRate || {}).restingValue),
-    stress: pos((d.stress || {}).avgLevel), battery: pos((d.bodyBattery || {}).maxValue) }]).filter(([d, v]) => d && Object.values(v).some(n => n)));
+    stress: pos((d.stress || {}).avgLevel), battery: pos((d.bodyBattery || {}).maxValue) }]).filter(([d, v]) => d && (v.steps || v.rhr)));
 }
 export const parseHrv = x => Object.fromEntries(((x && x.hrvSummaries) || []).filter(h => pos(h.lastNightAvg)).map(h => [dateOf(h.calendarDate), h.lastNightAvg]));
 

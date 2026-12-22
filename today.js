@@ -1,11 +1,11 @@
 // 今日頁：吃了什麼、還剩多少、重訓與有氧、昨晚上床。
-import { addDays, defaultQty, modeOf, r0, r1, sleepH, totals, weekCount } from "./core.js?v=25";
-import { FOODS, TARGETS as T } from "./foods.js?v=25";
-import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=25";
-import { bar, count, digits, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=25";
-import { openCamera } from "./camera.js?v=25";
-import { openSearch } from "./search.js?v=25";
-import { nights, watchToday } from "./watch.js?v=25";
+import { addDays, defaultQty, modeOf, r0, r1, sleepH, totals, weekCount } from "./core.js?v=26";
+import { FOODS, TARGETS as T } from "./foods.js?v=26";
+import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=26";
+import { bar, count, digits, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=26";
+import { openCamera } from "./camera.js?v=26";
+import { openSearch } from "./search.js?v=26";
+import { nights, watchToday } from "./watch.js?v=26";
 
 const defOf = f => defaultQty(f, modeOf(peek()));
 

@@ -1,17 +1,17 @@
 // Garmin 手錶：連接、定時更新、歷史補齊、各頁要用的畫面片段。
 // 金鑰跟紀錄放在一起（加密同步）；手錶資料只快取在這台裝置，不進雲端，需要時再向 Garmin 要。
-import { addDays, avg, r1 } from "./core.js?v=25";
-import { db, dayData, save, state, todayIso } from "./store.js?v=25";
-import { sync } from "./sync.js?v=25";
-import { $, digits, esc, refreshView, render, sfx, toast, view } from "./ui.js?v=25";
-import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=25";
+import { addDays, avg, gap, r1 } from "./core.js?v=26";
+import { db, dayData, save, state, todayIso } from "./store.js?v=26";
+import { sync } from "./sync.js?v=26";
+import { $, digits, esc, refreshView, render, sfx, toast, view } from "./ui.js?v=26";
+import { PATHS, applyActs, parseActs, parseDays, parseHeart, parseHrv, parseSleep, parseToday, series } from "./watch-data.js?v=26";
 
 const TOKEN = "health.watch.token", CACHE = "health.watch";
 const EVERY = 5 * 60e3, HOLD = 30 * 60e3, PACE = 3000; // 更新間隔、被擋後停多久、補歷史時每筆間隔
 const MSG = { garmin_auth: "金鑰無效或已過期，請重新產生一把", garmin_denied: "Garmin 拒絕了這次讀取，跟我說一聲", garmin_key: "這看起來不是完整的金鑰", garmin_busy: "Garmin 要求放慢，半小時後再試", garmin_down: "Garmin 暫時連不上，稍後再試",
   no_sync: "要先開啟雲端同步（頁面最下面）", forbidden: "雲端還沒有你的資料，等同步完成再試" };
 const read = k => { try { return JSON.parse(localStorage.getItem(k)) || {}; } catch { return {}; } };
-const fresh = () => ({ at: 0, today: null, heart: [], days: {}, sleep: {}, hrv: {}, acts: [], got: {}, hold: 0, error: "" });
+const fresh = () => ({ at: 0, today: null, heart: [], days: {}, sleep: {}, hrv: {}, acts: [], got: {}, until: 0, hold: 0, error: "" });
 let c = { ...fresh(), ...read(CACHE) }, busy = false, tried = 0, filling = "", span = 30;
 const keep = () => localStorage.setItem(CACHE, JSON.stringify(c));
 const key = () => (db.garmin || {}).key;
@@ -49,7 +49,10 @@ export async function refreshWatch(force) {
   try {
     c.today = parseToday(await get(PATHS.today(t)));
     c.heart = parseHeart(await get(PATHS.heart(t)));
-    Object.assign(c.sleep, parseSleep(await get(PATHS.sleep(week, t))));
+    const until = Math.max(c.today && c.today.sync || 0, c.heart.length ? c.heart[c.heart.length - 1][0] : 0);
+    if (until - c.until > 20 * 3600e3) rewind(); // 隔很久才又同步：中間那段現在補得到了
+    c.until = Math.max(c.until, until);
+    Object.assign(c.sleep, parseSleep(await get(PATHS.sleep(week, t)))); // 要在退回範圍之後，不然會誤以為中間都有了
     c.acts = parseActs(await get(PATHS.acts(week, t)));
     if (applyActs(c.acts, dayData)) { save(); toast("手錶記到的運動已勾選"); }
     c.at = Date.now(); c.error = ""; keep();
@@ -62,14 +65,20 @@ export async function refreshWatch(force) {
 const KINDS = [["days", 365, PATHS.days, parseDays], ["sleep", 31, PATHS.sleep, parseSleep], ["hrv", 28, PATHS.hrv, parseHrv]];
 // 還缺哪幾段（新的先補）。got[kind] = { from, to }：已經有的範圍；最近 3 天手錶可能還會補傳，所以再要一次
 function missing(days) {
-  const t = todayIso(), start = addDays(t, 1 - days), out = [];
+  const t = todayIso(), out = [];
   for (const [kind, max] of KINDS) {
+    const start = addDays(t, 1 - (kind === "days" ? 364 : days)); // 每日總覽一次就能要一整年
     const g = c.got[kind];
     // 往後補從舊到新、往前補從新到舊：每次都接著已有的範圍，中途斷掉也不會留洞
     if (g && g.to < t) for (let a = addDays(g.to, -3); a <= t; a = addDays(a, max)) { const b = addDays(a, max - 1); out.push([kind, a, b > t ? t : b]); }
     for (let b = g ? addDays(g.from, -1) : t; b >= start; b = addDays(b, -max)) { const a = addDays(b, 1 - max); out.push([kind, a < start ? start : a, b]); }
   }
   return out;
+}
+const newest = kind => Object.keys(c[kind]).sort().pop();
+// 把「已經有的範圍」退回到真的有資料的最後一天，後面的重新要
+function rewind() {
+  for (const [kind] of KINDS) { const g = c.got[kind], last = newest(kind); if (!g) continue; if (!last || last < g.from) delete c.got[kind]; else if (last < g.to) g.to = last; }
 }
 async function fillHistory() {
   if (!key() || filling || c.hold > Date.now()) return;
@@ -85,6 +94,9 @@ async function fillHistory() {
 }
 
 // ---------- 各頁的片段 ----------
+// 最後一天有資料的日期與隔了幾天
+function lastSeen() { const d = newest("days"); return d ? { d, n: gap(d, todayIso()) } : null; }
+const silent = () => { const s = lastSeen(); return s && s.n > 1 ? `手錶 ${s.n} 天沒同步了（最後 ${md(s.d)}）` : ""; };
 export const nights = () => c.sleep; // { 起床日: { h, from, to, score } }
 const hm = ms => { const d = new Date(ms); return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`; };
 const nf = n => Math.round(n).toLocaleString("en-US");
@@ -100,7 +112,7 @@ export function watchToday(day) {
     ${cell("身體能量", x.battery, now ? "" : "最高")}
     ${cell("步數", x.steps == null ? null : nf(x.steps))}
     ${cell("總消耗", x.kcal && nf(x.kcal), "大卡")}
-    ${now ? `<p><span>${busy ? "更新中…" : c.error ? esc(c.error) : x.sync ? `手錶 ${dayOfMs(x.sync) === day ? "" : dayOfMs(x.sync).slice(5).replace("-", "/") + " "}${hm(x.sync)} 同步${x.rhr ? `・靜止心率 ${x.rhr}` : ""}${x.stress ? `・壓力 ${x.stress}` : ""}` : "今天還沒有手錶資料"}</span><button data-watch="refresh">更新</button></p>` : ""}
+    ${now ? `<p><span>${busy ? "更新中…" : c.error ? esc(c.error) : c.until && dayOfMs(c.until) === day ? `資料到 ${hm(c.until)}${x.rhr ? `・靜止心率 ${x.rhr}` : ""}${x.stress ? `・壓力 ${x.stress}` : ""}` : silent() || "今天還沒有手錶資料"}</span><button data-watch="refresh">更新</button></p>` : ""}
   </section>`;
 }
 const dayOfMs = ms => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -147,7 +159,7 @@ export function watchBody() {
       <p class="src">金鑰會跟你的紀錄一起加密保存，只用來讀取，不會改動 Garmin 上的資料</p></form>`;
   const rows = heartRow() + METRICS.map(trendRow).join("");
   return `<h2>手錶趨勢</h2><div class="spans" role="group" aria-label="期間">${[[7, "7 天"], [30, "30 天"], [364, "一年"]].map(([n, t]) => `<button data-watch="span" data-n="${n}" aria-pressed="${n === span}" class="${n === span ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${rows || `<p class="empty">${busy || filling ? "讀取中…" : esc(c.error) || "這段時間沒有手錶資料"}</p>`}${table()}
+    ${rows || `<p class="empty">${busy || filling ? "讀取中…" : esc(c.error) || (silent() ? silent() + "。用 Garmin App 同步後會自動補上；按「一年」看之前的" : "這段時間沒有手錶資料")}</p>`}${table()}
     <p class="src">${filling || (rows && c.error ? esc(c.error) : `${span > 60 ? "每點是 7 天平均。" : ""}手指在線上滑動可看數值`)}　<button data-watch="off">中斷 Garmin</button></p>`;
 }
 
