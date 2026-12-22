@@ -195,7 +195,7 @@
       <section class="sum">
         <div class="big">
           <div class="pr">${count("p", r0(t.p), 6)}<small>/ ${T.p} g 蛋白質</small></div>
-          <div class="kc">${count("kcal", r0(t.kcal), 5, t.kcal > kmax ? "warn" : "")}<small>/ ${kmax} 大卡上限<br>${t.kcal > kmax ? `超過 ${r0(t.kcal - kmax)}` : `還能吃 ${r0(kmax - t.kcal)}`}</small></div>
+          <div class="kc">${count("kcal", r0(t.kcal), 5)}<small>/ ${kmax} 大卡上限<br>${t.kcal > kmax ? `超過 ${r0(t.kcal - kmax)}` : `還能吃 ${r0(kmax - t.kcal)}`}</small></div>
         </div>
         <div class="bars">
           ${bar("PR", t.p, T.p, 5, 3)}
@@ -383,7 +383,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=17";
+    sc.src = "tfnd.js?v=18";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",

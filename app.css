@@ -55,7 +55,6 @@ main { max-width: 520px; margin: 0 auto; padding: 12px 14px 24px; }
 
 /* ---- 大數字：系統粗體（iPhone 上是 SF Pro） ---- */
 .digits { display: inline-block; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; font-weight: 700; line-height: .9; font-variant-numeric: tabular-nums; letter-spacing: -.02em; color: var(--block); text-shadow: 0 0 8px rgba(143,240,180,.35); }
-.digits.warn { color: var(--amber); text-shadow: 0 0 8px rgba(232,176,64,.35); }
 
 /* ---- 日期列 ---- */
 .datebar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; gap: 6px; }
