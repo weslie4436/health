@@ -1,7 +1,7 @@
 // 雲端同步：資料在這台裝置上用鑰匙加密（AES-GCM）後才上傳，雲端只存亂碼。
 // 鑰匙放在網址的 # 後面（瀏覽器不會把這段送給任何伺服器）與這台的 localStorage。
 // 這台另外留一份「上次同步的內容」（BASE）：跟現在的不同就是有未上傳的變動，合併時也靠它分辨新增與刪除。
-import { mergeDb, same } from "./core.js?v=24";
+import { mergeDb, same } from "./core.js?v=25";
 
 const ORIGIN = "https://health-sync.piggybank-vault.workers.dev";
 const K = "health.key", M = "health.sync", BASE = "health.base";
@@ -109,7 +109,7 @@ export const sync = {
   // 要經過自己雲端服務轉交的請求（拍照估算）。要先開啟雲端同步。
   async relay(path, data) {
     if (!key) throw new Error("no_sync");
-    await run(() => (rev() && !dirty() ? undefined : pull()));
+    await (rev() && !dirty() ? chain : run(pull));
     const r = await fetch(url() + path, { method: "POST", headers: { "Content-Type": "application/json", "X-Write": ids.w }, body: JSON.stringify(data) });
     const out = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(out.error || "http " + r.status);

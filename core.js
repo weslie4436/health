@@ -45,12 +45,13 @@ export function trend(sets) {
 
 // 兩週檢查的門檻：腰圍變化（cm）、體重每週掉太快（kg）、兩筆腰圍至少隔幾天
 export const RULE = { waist: 0.5, fast: 1, days: 10 };
-export function bodyStats(db, today, wake) {
+// nights：手錶量到的睡眠 { 起床日: { h } }，有就用，沒有才用手填的上床時間推算
+export function bodyStats(db, today, wake, nights = {}) {
   const asc = [...db.body].sort((a, b) => (a.d < b.d ? -1 : 1));
   const wIn = (from, to) => asc.filter(e => e.w && gap(e.d, today) >= from && gap(e.d, today) <= to).map(e => e.w);
   const wk = wIn(0, 6), prev = wIn(7, 13), waists = asc.filter(e => e.waist), last = waists[waists.length - 1];
   const ref = last && [...waists].reverse().find(e => gap(e.d, last.d) >= RULE.days);
-  const beds = Array.from({ length: 7 }, (_, i) => sleepH((db.days[addDays(today, -1 - i)] || {}).bed, wake)).filter(Boolean);
+  const beds = Array.from({ length: 7 }, (_, i) => (nights[addDays(today, -i)] || {}).h || sleepH((db.days[addDays(today, -1 - i)] || {}).bed, wake)).filter(Boolean);
   let verdict = null;
   if (last && ref) {
     const dW = last.waist - ref.waist, a1 = avg(wk), a0 = avg(prev), txt = `腰圍 ${dW > 0 ? "+" : ""}${r1(dW)} cm（${gap(ref.d, last.d)} 天）`;

@@ -1,10 +1,11 @@
 // 今日頁：吃了什麼、還剩多少、重訓與有氧、昨晚上床。
-import { addDays, defaultQty, modeOf, r0, r1, sleepH, totals, weekCount } from "./core.js?v=24";
-import { FOODS, TARGETS as T } from "./foods.js?v=24";
-import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=24";
-import { bar, count, digits, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=24";
-import { openCamera } from "./camera.js?v=24";
-import { openSearch } from "./search.js?v=24";
+import { addDays, defaultQty, modeOf, r0, r1, sleepH, totals, weekCount } from "./core.js?v=25";
+import { FOODS, TARGETS as T } from "./foods.js?v=25";
+import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=25";
+import { bar, count, digits, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=25";
+import { openCamera } from "./camera.js?v=25";
+import { openSearch } from "./search.js?v=25";
+import { nights, watchToday } from "./watch.js?v=25";
 
 const defOf = f => defaultQty(f, modeOf(peek()));
 
@@ -33,7 +34,7 @@ pages.today = () => {
   const shown = new Set(mine.map(f => f.id));
   const extra = Object.keys(items).filter(id => byId[id] && !shown.has(id) && (byId[id].cat === "db" || byId[id].cat === "out"));
   const act = peek().act || {}, m = modeOf(peek()), kmax = T.kcal[m];
-  const bed = peek(addDays(day, -1)).bed || "", sh = sleepH(bed, T.wake);
+  const bed = peek(addDays(day, -1)).bed || "", sh = sleepH(bed, T.wake), night = nights()[day];
   const warn = (v, max) => (v > max ? "over-text" : "");
   view.innerHTML = `
     <div class="datebar">
@@ -53,10 +54,12 @@ pages.today = () => {
         ${bar("CF", t.caf, T.caf, 25, 1, true)}
       </div>
     </section>
+    ${watchToday(day)}
     <div class="chips">
       ${[["lift", "重訓"], ["cardio", "有氧"]].map(([k, n]) =>
         `<button class="chip act ${act[k] ? "on" : ""}" data-act="${k}" aria-pressed="${!!act[k]}"><i></i>${n}<small>${act[k] ? "已做" : "未做"}</small></button>`).join("")}
-      <label class="chip ${bed ? "on" : ""}">昨晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>
+      ${night ? `<span class="chip on night">昨晚 ${night.from}–${night.to}<span class="num">睡 ${r1(night.h)} 小時${night.score ? `・${night.score} 分` : ""}</span></span>`
+        : `<label class="chip ${bed ? "on" : ""}">昨晚上床<input type="time" data-bed value="${bed}">${sh ? `<span class="num">睡 ${r1(sh)} 小時</span>` : ""}</label>`}
     </div>
     <h2>01 固定菜單</h2>
     <ul class="rows">${FOODS.filter(f => f.cat === "menu").map(row).join("")}</ul>

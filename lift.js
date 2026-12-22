@@ -1,8 +1,9 @@
 // 訓練頁：本週次數、每個動作的重量與次數。
-import { trend, weekCount } from "./core.js?v=24";
-import { LIFTS, TARGETS as T } from "./foods.js?v=24";
-import { dayData, db, save, todayIso } from "./store.js?v=24";
-import { code, count, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=24";
+import { trend, weekCount } from "./core.js?v=25";
+import { LIFTS, TARGETS as T } from "./foods.js?v=25";
+import { dayData, db, save, todayIso } from "./store.js?v=25";
+import { code, count, esc, pages, pips, render, sfx, toast, view } from "./ui.js?v=25";
+import { watchActs } from "./watch.js?v=25";
 
 pages.lift = () => {
   const t = todayIso(), week = k => weekCount(db.days, k, t);
@@ -22,7 +23,7 @@ pages.lift = () => {
         <button class="primary">記一組</button>
       </form></section>`;
   }).join("") + `<form class="form" data-form="newlift"><label>新增動作<input name="name" autocomplete="off"></label><button class="primary">新增</button></form>
-    <p class="src">箭頭是最近一次和 2–4 週前相比（以重量和次數換算）</p>`;
+    <p class="src">箭頭是最近一次和 2–4 週前相比（以重量和次數換算）</p>` + watchActs();
 };
 
 view.addEventListener("submit", e => {

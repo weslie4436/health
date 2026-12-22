@@ -1,8 +1,9 @@
 // 身體頁：腰圍、體重、睡眠與兩週檢查。
-import { addBody, avg, bodyStats, gap, r1, RULE } from "./core.js?v=24";
-import { TARGETS as T } from "./foods.js?v=24";
-import { db, save, todayIso } from "./store.js?v=24";
-import { code, count, digits, esc, pages, render, sfx, toast, view } from "./ui.js?v=24";
+import { addBody, avg, bodyStats, gap, r1, RULE } from "./core.js?v=25";
+import { TARGETS as T } from "./foods.js?v=25";
+import { db, save, todayIso } from "./store.js?v=25";
+import { code, count, digits, esc, pages, render, sfx, toast, view } from "./ui.js?v=25";
+import { nights, watchBody } from "./watch.js?v=25";
 
 function chart(pts, goal) {
   if (pts.length < 2) return "";
@@ -15,7 +16,7 @@ function chart(pts, goal) {
     <small style="color:var(--holo-2);font-size:12px">${goal != null ? `腰圍・虛線是目標 ${goal} cm` : "體重"}</small></div>`;
 }
 pages.body = () => {
-  const s = bodyStats(db, todayIso(), T.wake), list = [...s.asc].reverse();
+  const s = bodyStats(db, todayIso(), T.wake, nights()), list = [...s.asc].reverse();
   view.innerHTML = `
     <div class="datebar"><h1>身體紀錄</h1></div>
     <div class="tiles">
@@ -31,6 +32,7 @@ pages.body = () => {
     ${chart(s.waists.map(e => ({ d: e.d, v: e.waist })), T.waist) || chart(s.asc.filter(e => e.w).map(e => ({ d: e.d, v: e.w })))}
     <div class="verdict">${s.verdict ? `<small>兩週檢查・${esc(s.verdict[0])}</small><b>${esc(s.verdict[1])}</b>`
       : `<small>兩週檢查</small>腰圍紀錄滿兩筆、相隔 ${RULE.days} 天以上，就會在這裡給調整建議`}</div>
+    ${watchBody()}
     <h2>紀錄</h2>
     ${list.length ? `<ul class="rows">${list.map(e => `<li style="padding-left:14px"><div class="what"><b class="num">${e.w ? e.w + " kg" : "—"}</b><small>${e.d}</small></div><div class="gain num" style="width:auto">${e.waist ? "腰 " + e.waist + " cm" : ""}</div></li>`).join("")}</ul>`
       : `<p class="empty">體重每週量 3 天以上，腰圍每兩週量一次；都在早上起床、上完廁所後量</p>`}`;

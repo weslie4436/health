@@ -1,6 +1,6 @@
 // 畫面共用零件：點陣字、方塊條、會跑的數字、音效、提示。
-import { r0 } from "./core.js?v=24";
-import { state } from "./store.js?v=24";
+import { r0 } from "./core.js?v=25";
+import { state } from "./store.js?v=25";
 
 export const $ = s => document.querySelector(s);
 export const view = $("#view");
@@ -15,6 +15,12 @@ export const loadScript = src => (loaded[src] ||= new Promise((ok, no) => {
 // 各頁把自己的畫法登記在這裡，任何地方都能叫 render()
 export const pages = {};
 export const render = () => { pages[state.tab](); animate(); };
+// 背景更新用：正在打字就等打完再重畫，免得把輸入到一半的內容洗掉
+let later = null;
+export function refreshView() {
+  clearTimeout(later);
+  if (view.querySelector("input:focus")) later = setTimeout(refreshView, 1000); else render();
+}
 
 // ---------- 點陣字（5×7）與方塊條 ----------
 const G = {
