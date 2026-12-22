@@ -1,14 +1,14 @@
 // 今日頁：吃了什麼、三大營養素還剩多少、照菜單吃完會到哪、重訓與有氧、昨晚上床。
-import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=30";
-import { FOODS, TARGETS as T } from "./foods.js?v=30";
-import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=30";
-import { $, esc, num, pages, refreshView, render, sfx, toast, view } from "./ui.js?v=30";
-import { setTanks } from "./tanks.js?v=30";
-import { askTilt, tilt } from "./tilt.js?v=30";
-import { openCamera } from "./camera.js?v=30";
-import { openGoal } from "./goal.js?v=30";
-import { openSearch } from "./search.js?v=30";
-import { nights, watchToday } from "./watch.js?v=30";
+import { addDays, amount, defaultQty, goalOf, modeOf, planOn, r0, r1, review, sleepH, suggest, totals, weekCount } from "./core.js?v=31";
+import { FOODS, TARGETS as T } from "./foods.js?v=31";
+import { byId, dayData, db, peek, save, state, todayIso } from "./store.js?v=31";
+import { $, esc, num, pages, refreshView, render, sfx, toast, view } from "./ui.js?v=31";
+import { setTanks } from "./tanks.js?v=31";
+import { askTilt, tilt } from "./tilt.js?v=31";
+import { openCamera } from "./camera.js?v=31";
+import { openGoal } from "./goal.js?v=31";
+import { openSearch } from "./search.js?v=31";
+import { nights, watchToday } from "./watch.js?v=31";
 
 const MENU = FOODS.filter(f => f.cat === "menu"), MACRO = [["p", "蛋白質"], ["c", "碳水"], ["f", "脂肪"]];
 const goalNow = (dd = peek(), day = state.day) => goalOf(planOn(db.plans, day, T), modeOf(dd));

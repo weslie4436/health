@@ -1,8 +1,8 @@
 // 每日目標：熱量上限、三大營養素比例。拖比例條或按加減，下面直接看到要吃什麼；從今天起生效，過去不變。
-import { amount, goalOf, modeOf, planOn, r0, same, suggest } from "./core.js?v=30";
-import { FOODS, TARGETS as T } from "./foods.js?v=30";
-import { db, peek, save, todayIso } from "./store.js?v=30";
-import { $, esc, jumpNum, num, render, setNum, sfx, toast } from "./ui.js?v=30";
+import { amount, goalOf, modeOf, planOn, r0, same, suggest } from "./core.js?v=31";
+import { FOODS, TARGETS as T } from "./foods.js?v=31";
+import { db, peek, save, todayIso } from "./store.js?v=31";
+import { $, esc, jumpNum, num, render, setNum, sfx, toast } from "./ui.js?v=31";
 
 const sheet = $("#goal"), body = $("#goal-body"), MENU = FOODS.filter(f => f.cat === "menu"), NONE = { kcal: 0, p: 0, c: 0, f: 0 };
 const LIM = { p: [80, 250], f: [30, 130], kcal: [1500, 4000], c: 50 }; // 碳水至少留 50 g，比例條才拖得動

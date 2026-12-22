@@ -1,6 +1,6 @@
 // 會動的部分：海浪底圖（上淺下深、往下捲就往深處走）、往上飄的微粒；三個水槽在 tanks.js，由這裡的迴圈一起推動。
 // 一個迴圈畫全部；切到背景、開相機時停下來；系統設定「減少動態效果」時只畫靜止的一張。
-import { drawTanks } from "./tanks.js?v=30";
+import { drawTanks } from "./tanks.js?v=31";
 const calm = matchMedia("(prefers-reduced-motion: reduce)");
 const cv = document.querySelector("#sea"), g = cv.getContext("2d", { alpha: false });
 const TAU = Math.PI * 2, lerp = (a, b, k) => a + (b - a) * k, clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -1,11 +1,11 @@
 // 進入點：載入各頁、分頁切換、雲端同步狀態。
-import "./today.js?v=30";
-import "./body.js?v=30";
-import "./lift.js?v=30";
-import { db, onSave, replaceDb, state } from "./store.js?v=30";
-import { sync } from "./sync.js?v=30";
-import { $, refreshView, render, sfx, toast } from "./ui.js?v=30";
-import { refreshWatch, startWatch } from "./watch.js?v=30";
+import "./today.js?v=31";
+import "./body.js?v=31";
+import "./lift.js?v=31";
+import { db, onSave, replaceDb, state } from "./store.js?v=31";
+import { sync } from "./sync.js?v=31";
+import { $, refreshView, render, sfx, toast } from "./ui.js?v=31";
+import { refreshWatch, startWatch } from "./watch.js?v=31";
 
 document.querySelector(".tabs").addEventListener("click", e => {
   const b = e.target.closest("[data-tab]"); if (!b) return;

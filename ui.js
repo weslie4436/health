@@ -1,6 +1,6 @@
 // 畫面共用零件：會滾動的數字、換頁動態、音效、提示。
-import { stir } from "./sea.js?v=30";
-import { state } from "./store.js?v=30";
+import { stir } from "./sea.js?v=31";
+import { state } from "./store.js?v=31";
 
 export const $ = s => document.querySelector(s);
 export const view = $("#view");

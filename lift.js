@@ -1,9 +1,9 @@
 // 訓練頁：本週次數、每個動作的重量與次數。
-import { trend, weekCount } from "./core.js?v=30";
-import { LIFTS, TARGETS as T } from "./foods.js?v=30";
-import { dayData, db, save, todayIso } from "./store.js?v=30";
-import { esc, num, pages, render, sfx, toast, view } from "./ui.js?v=30";
-import { watchActs } from "./watch.js?v=30";
+import { trend, weekCount } from "./core.js?v=31";
+import { LIFTS, TARGETS as T } from "./foods.js?v=31";
+import { dayData, db, save, todayIso } from "./store.js?v=31";
+import { esc, num, pages, render, sfx, toast, view } from "./ui.js?v=31";
+import { watchActs } from "./watch.js?v=31";
 
 pages.lift = () => {
   const t = todayIso(), week = k => weekCount(db.days, k, t);

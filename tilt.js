@@ -18,20 +18,23 @@ export function cut(v, ux, uy, w, h) {
   return (v < e ? Math.sqrt(2 * a * b * v) : v <= 1 - e ? v * b + a / 2 : a + b - Math.sqrt(2 * a * b * (1 - v))) - (a + b) / 2;
 }
 
+// 感測器跟螢幕各走各的：兩格之間來了好幾筆就取平均，一筆都沒來就沿用上一筆（當成沒在動的話，力道忽有忽無，水永遠停不下來）；連續三十格沒有才算斷了
+export function reader() {
+  let x = 0, y = 0, got = 0, miss = 0, last = null;
+  return { add(a, b) { x += a; y += b; got++; }, take() { if (got) { last = [x / got, y / got]; x = y = got = miss = 0; } else if (++miss > 30) last = null; return last; } };
+}
+
 // state：none 這台沒有或不需要、ask 要點一下、on 開著、no 被拒絕
 export const tilt = { state: "none" };
-let up = null, sum = [0, 0], got = 0, lean = 0, now = { x: 0, y: 1, ux: 0, uy: -1 };
+let up = null, lean = 0, now = { x: 0, y: 1, ux: 0, uy: -1 }; const hand = reader();
 const turn = () => window.orientation ?? screen.orientation?.angle ?? 0;
 function angle(e) { if (e.beta != null && e.gamma != null) up = upward(e.beta, e.gamma); } // 電腦沒有感測器，給的是空的
 function shake(e) {
   const a = e.accelerationIncludingGravity; if (!up || !a || a.x == null) return;
   const d = a.x * up[0] + a.y * up[1] + a.z * up[2]; lean = lean ? lean + (d - lean) * 0.03 : d; // iPhone 的正負號跟規格相反：看平均值跟「上」同不同向就知道
-  sum[0] += a.x; sum[1] += a.y; got++;
+  hand.add(a.x, a.y);
 }
-export function feel() { // 每畫一格問一次；兩次之間有好幾筆就取平均
-  if (up) { now = pull(up, got ? [sum[0] / got, sum[1] / got] : null, lean > 0 ? -1 : 1, turn()); sum = [0, 0]; got = 0; }
-  return now;
-}
+export function feel() { if (up) now = pull(up, hand.take(), lean > 0 ? -1 : 1, turn()); return now; } // 每畫一格問一次
 export async function askTilt() {
   const D = window.DeviceOrientationEvent;
   if (!D || !navigator.maxTouchPoints || matchMedia("(prefers-reduced-motion: reduce)").matches) return tilt.state;

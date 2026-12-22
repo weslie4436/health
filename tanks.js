@@ -1,8 +1,8 @@
 // 三個水槽：蛋白質、碳水、脂肪。水怎麼動在 water.js 算，這裡管倒水、放水、把水畫出來。
 // 兩層畫布：下層是杯底和「照菜單吃完會到哪」的淡色水位；上層用顯示卡畫水。
 // 沒有顯示卡、或手機開了「減少動態效果」時，水直接在下層畫成靜止的水位。
-import { cut, feel } from "./tilt.js?v=30";
-import { CALM, Water } from "./water.js?v=30";
+import { cut, feel } from "./tilt.js?v=31";
+import { CALM, Water } from "./water.js?v=31";
 
 const HUE = [[31, 169, 122], [58, 143, 214], [185, 143, 47]], CORAL = [255, 143, 112], GOAL = 0.76; // 目標線在水槽的 76% 高（app.css 的刻度同一個數字），上面留給超過的量
 const GAP = 8, ROUND = 14, CELL = 6.2, PULL = 6000, PAD = 4, FULL = 150, REST = 1, LONG = 8; // 間距、圓角、一格幾點、一倍重力每秒加速幾點、貼圖外圈、貼圖裡「滿」是多少、安靜幾秒算停了、手機幾秒沒動就一定算停了
