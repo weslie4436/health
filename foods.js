@@ -3,13 +3,13 @@
 // cat: "menu" = 每日固定菜單；"drink" = 飲料；"db" = 其他可搜尋的食物。
 // def: 固定菜單的預設份數（點一下就記這麼多）。
 // kcal 依「重訓日 train／休息日 rest」切換；waist 是腰圍目標；wake 是固定起床時間（算睡眠用）。
-window.TARGETS = { p: 145, kcal: { train: 2300, rest: 2100 }, na: 2000, caf: 300, waist: 89, wake: "08:00", liftDays: 4 };
+export const TARGETS = { p: 145, kcal: { train: 2300, rest: 2100 }, na: 2000, caf: 300, waist: 89, wake: "08:00", liftDays: 4 };
 
-window.FOODS = [
+export const FOODS = [
   { id: "chicken-can", cat: "menu", name: "雞肉罐頭", unit: "罐", def: 1, kcal: 214, p: 45.5, f: 3.5, c: 0, na: 735, src: "label", note: "科克蘭 354 g，固形量 3.5 份" },
   { id: "egg", cat: "menu", name: "水煮全蛋", unit: "顆", def: 6, kcal: 72, p: 6.3, f: 4.8, c: 0.4, na: 70, src: "est" },
-  { id: "tofu", cat: "menu", name: "豆腐", unit: "盒", def: 1, kcal: 190, p: 20, f: 10, c: 6, na: 10, src: "est", note: "約 300 g，待拍標示" },
-  { id: "soymilk", cat: "menu", name: "無糖豆漿", unit: "500 mL", def: 1, kcal: 165, p: 17, f: 9, c: 5, na: 100, src: "est" },
+  { id: "tofu", cat: "db", name: "豆腐", unit: "盒", kcal: 190, p: 20, f: 10, c: 6, na: 10, src: "est", note: "約 300 g，待拍標示" },
+  { id: "soymilk", cat: "db", name: "無糖豆漿", unit: "500 mL", kcal: 165, p: 17, f: 9, c: 5, na: 100, src: "est" },
   { id: "rice", cat: "menu", name: "白飯＋紫米", unit: "碗", def: 3, defBy: { train: 3, rest: 2 }, kcal: 280, p: 5, f: 0.5, c: 62, na: 4, src: "est", note: "一碗約 200 g" },
   { id: "sweet-potato", cat: "menu", name: "夯地瓜", unit: "條", def: 1, kcal: 240, p: 2.5, f: 0.4, c: 56, na: 60, src: "est", note: "7-11，待拍標示" },
   { id: "veg-mix", cat: "menu", name: "冷凍綜合蔬菜", unit: "250 g", def: 1, kcal: 80, p: 5.4, f: 0.6, c: 13.4, na: 73, src: "label", note: "科克蘭 2.49 kg" },
@@ -41,4 +41,4 @@ window.FOODS = [
   { id: "guava", cat: "db", name: "芭樂", unit: "半顆", kcal: 60, p: 1.2, f: 0.2, c: 15, na: 5, src: "est" }
 ];
 
-window.LIFTS = ["槓鈴臥推", "啞鈴肩推", "背部器械", "腿推機", "器械捲腹"];
+export const LIFTS = ["槓鈴臥推", "啞鈴肩推", "背部器械", "腿推機", "器械捲腹"];
