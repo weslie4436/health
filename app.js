@@ -384,7 +384,7 @@
     if (gov || govLoading) return;
     govLoading = true;
     const sc = document.createElement("script");
-    sc.src = "tfnd.js?v=19";
+    sc.src = "tfnd.js?v=20";
     sc.onload = () => {
       gov = window.TFND.foods.map(g => ({
         id: "t:" + g.id, cat: "db", per100: true, src: "gov", unit: "100 g",
@@ -447,7 +447,7 @@
 
   // ---------- 拍照估算 ----------
   const shot = $("#shot"), ai = $("#ai"), aiBody = $("#ai-body");
-  const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
+  const AI_ERR = { no_key: "還沒設定 AI 金鑰", quota: "今天的免費額度用完了，晚點再試", busy: "AI 目前忙線，過一會再拍一次", no_sync: "要先開啟雲端同步", forbidden: "雲端還沒有你的資料，等同步完成再試" };
   // 長邊縮到 1280，上傳快、也夠讀標示
   async function shrink(file) {
     const url = URL.createObjectURL(file), img = new Image();
